@@ -39,6 +39,8 @@ func TestOrderServiceTestsAreSplitByResponsibility(t *testing.T) {
 			"TestCalcParentStatus", "TestCalcParentStatusAllRefunded", "TestCalcParentStatusPartiallyRefunded",
 			"TestExpectedRefundStatus", "TestResolvedParentStatusPrefersOwnRefund",
 			"TestIsTransitionAllowedRefunded", "TestUpdateOrderStatusParentToPartiallyRefundedSyncsChildren",
+			"TestUpdateOrderStatusRejectsCancelingChildOrder",
+			"TestUpdateOrderStatusRejectsCancelingPaidParent",
 			"TestUpdateOrderStatusRejectsManualPaidTransition",
 			"TestCanCompleteParentOrder", "TestCanCompleteParentOrderRejectInvalidStatus",
 			"TestCanCompleteParentOrderRejectInvalidChild",
@@ -51,6 +53,8 @@ func TestOrderServiceTestsAreSplitByResponsibility(t *testing.T) {
 			"TestBuildOrderResultRejectsProductMinPurchaseQuantityNotMet",
 			"TestBuildOrderResultOriginalAmountBeforePromotion",
 			"TestBuildOrderResultRejectsZeroTotalAmountAfterCoupon",
+			"TestBuildOrderResultAppliesUserDiscountRate",
+			"TestBuildOrderResultKeepsCheaperPromotionOverUserDiscount",
 		},
 	}
 

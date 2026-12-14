@@ -52,6 +52,7 @@ const (
 	PaymentExceptionDuplicateSucceeded   = "duplicate_payment_succeeded"
 	PaymentExceptionClosedOrderSucceeded = "closed_order_payment_succeeded"
 	PaymentExceptionUnderpaidSucceeded   = "underpaid_payment_succeeded"
+	PaymentExceptionPayerIPMismatch      = "payer_ip_mismatch_payment_succeeded"
 )
 
 // 支付提供方常量
@@ -140,10 +141,12 @@ const (
 
 // 钱包充值状态常量
 const (
-	WalletRechargeStatusPending = "pending"
-	WalletRechargeStatusSuccess = "success"
-	WalletRechargeStatusFailed  = "failed"
-	WalletRechargeStatusExpired = "expired"
+	WalletRechargeStatusPending           = "pending"
+	WalletRechargeStatusSuccess           = "success"
+	WalletRechargeStatusFailed            = "failed"
+	WalletRechargeStatusExpired           = "expired"
+	WalletRechargeStatusPartiallyRefunded = "partially_refunded"
+	WalletRechargeStatusRefunded          = "refunded"
 )
 
 // 推广返利状态常量
@@ -381,11 +384,13 @@ const (
 const (
 	QueueDefault                    = "default"
 	TaskOrderStatusEmail            = "order:status_email"
+	TaskWalletRechargeRefundEmail   = "wallet:recharge_refund_email"
 	TaskOrderAutoFulfill            = "order:auto_fulfill"
 	TaskOrderTimeoutCancel          = "order:timeout_cancel"
 	TaskWalletRechargeExpire        = "wallet_recharge:timeout_expire"
 	TaskNotificationDispatch        = "notification:dispatch"
 	TaskAffiliateConfirmCommissions = "affiliate:confirm_commissions"
+	TaskAffiliateOrderPaid          = "affiliate:order_paid"
 	TaskResellerConfirmLedger       = "reseller:confirm_ledger"
 	TaskProcurementSubmit           = "procurement:submit"
 	TaskProcurementPollStatus       = "procurement:poll_status"
@@ -479,6 +484,7 @@ const (
 	SettingFieldSiteCurrency           = "currency"
 	SettingFieldStorefrontTemplate     = "storefront_template"
 	SettingFieldPaymentExpireMinutes   = "payment_expire_minutes"
+	SettingFieldSiteDefaultTheme       = "default_theme"
 
 	SettingKeyNavConfig = "nav_config"
 
@@ -494,6 +500,7 @@ const (
 	SettingFieldEmailVerificationEnabled    = "email_verification_enabled"
 	SettingFieldEmailDomainAllowlistEnabled = "email_domain_allowlist_enabled"
 	SettingFieldAllowedEmailDomains         = "allowed_email_domains"
+	SettingFieldRegistrationInviteOnly      = "invite_only_enabled"
 
 	SettingKeyOrderRiskControlConfig = "order_risk_control_config"
 
@@ -530,7 +537,16 @@ const (
 const (
 	StorefrontTemplateClassic = "classic"
 	StorefrontTemplateVault   = "vault"
+	StorefrontTemplateAtelier = "atelier"
 	StorefrontTemplateDefault = StorefrontTemplateClassic
+)
+
+// 站点默认主题常量（仅在用户未手动切换过主题时生效）
+const (
+	SiteThemeSystem  = "system"
+	SiteThemeLight   = "light"
+	SiteThemeDark    = "dark"
+	SiteThemeDefault = SiteThemeLight
 )
 
 // 站点语言常量

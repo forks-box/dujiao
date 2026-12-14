@@ -28,7 +28,9 @@ import (
 func setupProductStoreTest(t *testing.T) (*ProductStore, *gorm.DB) {
 	t.Helper()
 	dsn := fmt.Sprintf("file:product_repository_test_%d?mode=memory&cache=shared", time.Now().UnixNano())
-	db, err := gorm.Open(sqlite.Open(dsn), &gorm.Config{})
+	db, err := gorm.Open(sqlite.Open(dsn), &gorm.Config{
+		NowFunc: func() time.Time { return time.Now().UTC() },
+	})
 	if err != nil {
 		t.Fatalf("open sqlite failed: %v", err)
 	}
@@ -273,9 +275,10 @@ func TestProductStoreSoftDeleteHidesProductAndRejectsStockMutations(t *testing.T
 	if total != 0 || len(rows) != 0 {
 		t.Fatalf("soft-deleted product must be absent from list, total=%d rows=%#v", total, rows)
 	}
+	// 唯一索引仍约束已删除商品，slug 查重必须把它算进去
 	count, err := repo.CountBySlug(product.Slug, nil)
-	if err != nil || count != 0 {
-		t.Fatalf("soft-deleted product must be absent from slug count, count=%d err=%v", count, err)
+	if err != nil || count != 1 {
+		t.Fatalf("soft-deleted product must still occupy its slug, count=%d err=%v", count, err)
 	}
 
 	for operation, mutate := range map[string]func() (int64, error){
@@ -707,4 +710,78 @@ func TestProductRepositoryListOnlyActiveTakesPrecedenceOverIsActive(t *testing.T
 	if !got[active.Slug] || len(got) != 1 {
 		t.Fatalf("OnlyActive should win over IsActive, got %+v", got)
 	}
+}
+
+// 增量同步的 updated_after 必须能看到 SKU 库存与卡密变化，它们不会改动商品行本身。
+func TestProductRepositoryListUpdatedAfterIncludesStockChanges(t *testing.T) {
+	repo, db := setupProductStoreTest(t)
+	// 生产环境时间戳由 GORM 按 UTC 写入，这里同样用 UTC，避免本地时区行的比较错位。
+	old := time.Now().UTC().Add(-2 * time.Hour)
+	mk := func(slug string) *productdomain.Product {
+		p := createManualProduct(t, repo, slug, 10, 0, 0)
+		sku := productdomain.ProductSKU{ProductID: p.ID, SKUCode: "DEFAULT", PriceAmount: money.FromDecimal(decimal.NewFromInt(1)), ManualStockTotal: 10, IsActive: true}
+		if err := db.Create(&sku).Error; err != nil {
+			t.Fatalf("create sku failed: %v", err)
+		}
+		db.Model(&productdomain.Product{}).Where("id = ?", p.ID).UpdateColumn("updated_at", old)
+		db.Model(&productdomain.ProductSKU{}).Where("product_id = ?", p.ID).UpdateColumn("updated_at", old)
+		return p
+	}
+	skuChanged := mk("updated-after-sku")
+	cardChanged := mk("updated-after-card")
+	untouched := mk("updated-after-untouched")
+
+	var sku productdomain.ProductSKU
+	db.Where("product_id = ?", skuChanged.ID).First(&sku)
+	if _, err := NewSKUStore(db).ReserveManualStock(sku.ID, 1); err != nil {
+		t.Fatalf("reserve sku stock failed: %v", err)
+	}
+	secret := cardsecretdomain.Secret{ProductID: cardChanged.ID, SKUID: 1, Secret: "S", Status: cardsecretdomain.StatusAvailable}
+	if err := db.Create(&secret).Error; err != nil {
+		t.Fatalf("create card secret failed: %v", err)
+	}
+
+	after := time.Now().Add(-time.Hour)
+	rows, _, err := repo.List(productcontract.ListFilter{Page: 1, PageSize: 20, UpdatedAfter: &after})
+	if err != nil {
+		t.Fatalf("list failed: %v", err)
+	}
+	got := map[uint]bool{}
+	for _, row := range rows {
+		got[row.ID] = true
+	}
+	if !got[skuChanged.ID] || !got[cardChanged.ID] || got[untouched.ID] {
+		t.Fatalf("unexpected incremental rows: sku=%v card=%v untouched=%v", got[skuChanged.ID], got[cardChanged.ID], got[untouched.ID])
+	}
+}
+
+// 下游游标可能带本地时区偏移（如 +08:00），而本库时间戳按 UTC 写入。
+// SQLite 按文本比较时间，游标必须先归一到 UTC，否则同一时刻的变化会被判成"更旧"而漏掉。
+func TestProductRepositoryListUpdatedAfterNormalizesCursorTimezone(t *testing.T) {
+	repo, db := setupProductStoreTest(t)
+	product := createManualProduct(t, repo, "updated-after-cursor-tz", 10, 0, 0)
+
+	updatedAt := time.Now().UTC().Truncate(time.Second)
+	if err := db.Model(&productdomain.Product{}).Where("id = ?", product.ID).
+		UpdateColumn("updated_at", updatedAt).Error; err != nil {
+		t.Fatalf("set updated_at failed: %v", err)
+	}
+
+	// 模拟下游在 +08 时区记录、以 RFC3339 回传的游标：绝对时间比变化早 1 分钟。
+	cursorStr := updatedAt.Add(-time.Minute).In(time.FixedZone("CST", 8*60*60)).Format(time.RFC3339)
+	cursor, err := time.Parse(time.RFC3339, cursorStr)
+	if err != nil {
+		t.Fatalf("parse cursor failed: %v", err)
+	}
+
+	rows, _, err := repo.List(productcontract.ListFilter{Page: 1, PageSize: 20, UpdatedAfter: &cursor})
+	if err != nil {
+		t.Fatalf("list failed: %v", err)
+	}
+	for _, row := range rows {
+		if row.ID == product.ID {
+			return
+		}
+	}
+	t.Fatalf("product updated after a non-UTC cursor must be included, cursor=%q rows=%d", cursorStr, len(rows))
 }
