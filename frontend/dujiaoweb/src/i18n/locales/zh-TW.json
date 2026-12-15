@@ -232,6 +232,9 @@
     "quickBuy": "購買"
   },
   "productDetail": {
+    "estimatedSubtotal": "預估小計",
+    "enlargeImage": "放大商品圖片",
+    "closePreview": "關閉圖片預覽",
     "description": "商品描述",
     "details": "詳細資訊",
     "quantity": "購買數量",

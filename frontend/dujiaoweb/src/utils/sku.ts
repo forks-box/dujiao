@@ -5,6 +5,12 @@ export const normalizeSkuId = (value: unknown) => {
   return integerValue > 0 ? integerValue : 0
 }
 
+export const productSelectionRoute = (slug: string, skuId: number | undefined, quantity: number) => ({
+  name: 'product-detail',
+  params: { slug },
+  query: skuId ? { sku: skuId, quantity } : {},
+})
+
 const SUPPORTED_LOCALES = ['zh-CN', 'zh-TW', 'en-US'] as const
 
 const normalizeText = (value: unknown) => String(value ?? '').trim()

@@ -1820,6 +1820,9 @@
     "authClear": "清除已保存信息"
   },
   "productDetail": {
+    "estimatedSubtotal": "预计小计",
+    "enlargeImage": "放大商品图片",
+    "closePreview": "关闭图片预览",
     "description": "商品描述",
     "details": "详细信息",
     "quantity": "购买数量",

@@ -4,6 +4,7 @@ import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { ChevronRight, PencilLine, Ticket, RefreshCw } from 'lucide-vue-next'
 import { pageAlertVariant, pageAlertToneClass } from '@/utils/alerts'
+import { productSelectionRoute } from '@/utils/sku'
 import { useCheckout } from '@/composables/useCheckout'
 import ImageCaptcha from '@/components/captcha/ImageCaptcha.vue'
 import TurnstileCaptcha from '@/components/captcha/TurnstileCaptcha.vue'
@@ -49,7 +50,10 @@ const discounts = computed(() => [
 ].filter(row => hasPositiveAmount(row.value)))
 const calculating = computed(() => previewLoading.value || couponRefreshing.value || syncingStock.value)
 const loginRoute = computed(() => ({ path: '/auth/login', query: { redirect: route.fullPath } }))
-const editRoute = computed(() => isBuyNowMode.value ? `/products/${cartItems.value[0]?.slug}` : '/cart')
+const editRoute = computed(() => {
+  const item = cartItems.value[0]
+  return isBuyNowMode.value && item ? productSelectionRoute(item.slug, item.skuId, item.quantity) : '/cart'
+})
 const showAlert = computed(() => checkoutAlert.value && (checkoutAlert.value.level === 'error' ||
   userAuthStore.isAuthenticated || hasStockIssue.value || submitAttempted.value ||
   (guestEmailValid.value && guestPasswordValid.value)))
@@ -133,7 +137,7 @@ void guestTurnstileRef
               </div>
               <div class="trade-row min-w-0 flex-1">
                 <div class="min-w-0 flex-1 basis-36">
-                  <RouterLink :to="`/products/${item.slug}`" class="text-[15px] font-semibold hover:text-primary">{{ getLocalizedText(item.title) }}</RouterLink>
+                  <RouterLink :to="isBuyNowMode ? editRoute : `/products/${item.slug}`" class="text-[15px] font-semibold hover:text-primary">{{ getLocalizedText(item.title) }}</RouterLink>
                   <p class="mt-1 text-[13px] text-muted-foreground">{{ itemSkuDisplay(item) }} × {{ item.quantity }}</p>
                   <p v-if="stockIssues[cartItemKey(item)]" class="mt-1 text-xs text-destructive">{{ t(`trade.${stockIssues[cartItemKey(item)]}`) }}</p>
                   <p v-else-if="itemStockHint(item)" class="mt-1 text-xs" :class="itemStockExceeded(item) ? 'text-destructive' : 'text-muted-foreground'">{{ itemStockHint(item) }}</p>

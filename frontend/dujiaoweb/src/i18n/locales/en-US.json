@@ -232,6 +232,9 @@
     "quickBuy": "Buy"
   },
   "productDetail": {
+    "estimatedSubtotal": "Estimated subtotal",
+    "enlargeImage": "Enlarge product image",
+    "closePreview": "Close image preview",
     "description": "Description",
     "details": "Details",
     "quantity": "Quantity",
