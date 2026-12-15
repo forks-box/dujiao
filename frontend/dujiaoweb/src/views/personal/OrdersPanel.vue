@@ -1,6 +1,6 @@
 <template>
-  <div class="space-y-4">
-    <PanelHeading :title="t('orders.title')" :description="t('orders.subtitle')" :icon="ShoppingBag">
+  <div :class="standalone ? 'trade-stack' : 'space-y-4'">
+    <PanelHeading v-if="!standalone" :title="t('orders.title')" :description="t('orders.subtitle')" :icon="ShoppingBag">
       <template #actions>
         <Badge variant="neutral" size="sm" class="rounded-full">
           {{ t('orders.pageInfo', { page: activePagination.page, total: activePagination.total_page }) }}
@@ -12,11 +12,12 @@
     </PanelHeading>
 
     <!-- Tab 切换 -->
-    <div class="flex gap-1 rounded-full bg-secondary p-1">
+    <div class="flex gap-1 rounded-full bg-secondary p-1" :class="{ 'sm:max-w-md': standalone }">
       <button
         type="button"
         class="flex-1 rounded-full py-2 text-sm font-semibold text-center transition-colors"
         :class="activeTab === 'product' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground'"
+        :aria-pressed="activeTab === 'product'"
         @click="switchTab('product')"
       >
         {{ t('orders.tabs.product') }}
@@ -25,6 +26,7 @@
         type="button"
         class="flex-1 rounded-full py-2 text-sm font-semibold text-center transition-colors"
         :class="activeTab === 'recharge' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground'"
+        :aria-pressed="activeTab === 'recharge'"
         @click="switchTab('recharge')"
       >
         {{ t('orders.tabs.recharge') }}
@@ -33,14 +35,20 @@
 
     <!-- 普通订单 Tab -->
     <template v-if="activeTab === 'product'">
-      <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div v-if="standalone" class="flex flex-wrap gap-x-5 gap-y-1 text-sm text-muted-foreground">
+        <span>{{ t('orders.stats.totalMatched') }} <b class="text-foreground">{{ orderPagination.total }}</b></span>
+        <span>{{ t('orders.stats.currentPage') }} <b class="text-foreground">{{ orders.length }}</b></span>
+        <span>{{ t('orders.stats.pendingPayment') }} <b class="text-foreground">{{ pendingPaymentCount }}</b></span>
+        <span>{{ t('orders.stats.finished') }} <b class="text-foreground">{{ finishedCount }}</b></span>
+      </div>
+      <div v-else class="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatCard :label="t('orders.stats.totalMatched')" :value="orderPagination.total" :icon="ShoppingBag" tone="info" mono />
         <StatCard :label="t('orders.stats.currentPage')" :value="orders.length" :icon="Layers" tone="neutral" mono />
         <StatCard :label="t('orders.stats.pendingPayment')" :value="pendingPaymentCount" :icon="Clock" tone="warning" mono />
         <StatCard :label="t('orders.stats.finished')" :value="finishedCount" :icon="CheckCircle2" tone="success" mono />
       </div>
 
-      <div class="rounded-2xl border bg-card p-4 shadow-sm">
+      <div :class="standalone ? 'trade-panel' : 'rounded-2xl border bg-card p-4 shadow-sm'">
         <div class="flex flex-col gap-3 lg:flex-row lg:items-end">
           <div class="w-full lg:max-w-sm">
             <Label class="mb-1 block text-xs font-semibold text-muted-foreground">{{ t('orders.filters.keyword') }}</Label>
@@ -96,6 +104,9 @@
         action-to="/products"
       />
 
+      <section v-else-if="standalone" class="trade-panel @container divide-y">
+        <OrderSummaryRow v-for="order in orders" :key="order.order_no" :order="order" />
+      </section>
       <div v-else class="space-y-4">
         <div
           v-for="order in orders"
@@ -149,7 +160,7 @@
         <StatCard :label="t('orders.stats.pendingPayment')" :value="rechargePendingCount" :icon="Clock" tone="warning" mono />
       </div>
 
-      <div class="rounded-2xl border bg-card p-4 shadow-sm">
+      <div :class="standalone ? 'trade-panel' : 'rounded-2xl border bg-card p-4 shadow-sm'">
         <div class="flex flex-col gap-3 lg:flex-row lg:items-end">
           <div class="w-full lg:max-w-sm">
             <Label class="mb-1 block text-xs font-semibold text-muted-foreground">{{ t('orders.rechargeFilters.keyword') }}</Label>
@@ -257,6 +268,7 @@ import { Input } from '@/components/ui/input'
 import EmptyState from '../../components/EmptyState.vue'
 import PaginationNav from '../../components/PaginationNav.vue'
 import PanelHeading from '../../components/shared/PanelHeading.vue'
+import OrderSummaryRow from '@/components/order/OrderSummaryRow.vue'
 import StatCard from '../../components/shared/StatCard.vue'
 
 const { t } = useI18n()
@@ -498,4 +510,6 @@ onUnmounted(() => {
   debouncedLoadOrders.cancel()
   debouncedLoadRechargeOrders.cancel()
 })
+
+defineProps<{ standalone?: boolean }>()
 </script>

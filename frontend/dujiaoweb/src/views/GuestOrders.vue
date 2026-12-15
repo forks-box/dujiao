@@ -1,108 +1,66 @@
-<template>
-  <div class="min-h-screen bg-background text-foreground pt-24 pb-16">
-    <div class="container mx-auto px-4">
-      <div class="mb-6">
-        <h1 class="mb-1 text-[28px] font-bold tracking-tight flex items-center gap-3">
-          <ClipboardList class="w-8 h-8 opacity-70" />
-          {{ t('guestOrders.title') }}
-        </h1>
-        <p class="text-muted-foreground text-sm">{{ t('guestOrders.subtitle') }}</p>
-      </div>
-
-      <div class="theme-float rounded-[22px] bg-card p-5 md:p-6 mb-8">
-        <div v-if="hasSavedAuth"
-          class="mb-4 flex flex-col md:flex-row md:items-center md:justify-between gap-3 text-xs text-muted-foreground rounded-2xl bg-secondary/60 px-4 py-3">
-          <span>{{ t('guestOrders.savedHint', { email: savedAuth.email || '-' }) }}</span>
-          <Button type="button" variant="link" class="h-auto p-0 text-xs font-normal text-muted-foreground hover:text-foreground" @click="clearSaved">
-            {{ t('guestOrders.clearSaved') }}
-          </Button>
-        </div>
-        <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
-          <Input v-model="email" type="email" class="h-11" :placeholder="t('guestOrders.emailPlaceholder')" />
-          <Input v-model="orderPassword" type="password" class="h-11" :placeholder="t('guestOrders.passwordPlaceholder')" />
-          <Input v-model="orderNo" type="text" class="h-11" :placeholder="t('guestOrders.orderNoPlaceholder')" />
-          <Button @click="handleSearch" :disabled="loading" class="h-11 px-6 rounded-full bg-foreground font-semibold text-background hover:bg-foreground/85">
-            <Search class="h-4 w-4" />
-            {{ loading ? t('guestOrders.searching') : t('guestOrders.search') }}
-          </Button>
-        </div>
-        <p class="text-xs text-muted-foreground mt-3">{{ t('guestOrders.tip') }}</p>
-        <Alert v-if="error" variant="destructive" class="mt-4">
-          <AlertDescription>{{ error }}</AlertDescription>
-        </Alert>
-      </div>
-
-      <EmptyState
-        v-if="orders.length === 0 && !loading"
-        icon="order"
-        :description="emptyMessage"
-      />
-
-      <div v-else class="space-y-4">
-        <div v-for="order in orders" :key="order.order_no"
-          class="theme-float rounded-[22px] bg-card p-5 md:p-6 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-          <div>
-            <div class="text-xs text-muted-foreground">{{ t('orders.orderNo') }}：{{ order.order_no }}</div>
-            <div class="text-lg font-bold text-foreground mt-1">{{ formatMoney(order.total_amount,
-              order.currency) }}</div>
-            <div v-if="hasDiscount(order)" class="text-xs text-muted-foreground mt-1">
-              <span v-if="hasDiscountAmount(order.discount_amount)" class="text-rose-600 dark:text-rose-300">
-                {{ t('orderDetail.couponDiscountLabel') }}：{{ formatDiscountMoney(order.discount_amount, order.currency) }}
-              </span>
-              <span v-if="hasDiscountAmount(order.promotion_discount_amount)" class="ml-2 text-rose-600 dark:text-rose-300">
-                {{ t('orderDetail.promotionDiscountLabel') }}：{{ formatDiscountMoney(order.promotion_discount_amount,
-                  order.currency) }}
-              </span>
-            </div>
-            <div class="text-xs text-muted-foreground mt-1">{{ formatDate(order.created_at) }}</div>
-          </div>
-          <div class="flex items-center gap-3">
-            <Badge :variant="statusVariant(order.status)" size="sm">
-              {{ statusLabel(order.status) }}
-            </Badge>
-            <RouterLink
-              :to="{ name: 'guest-order-detail', params: { order_no: order.order_no } }"
-              :class="buttonVariants({ variant: 'outline', size: 'sm' })"
-            >
-              <Eye class="h-4 w-4 opacity-60" />
-              {{ t('guestOrders.viewDetails') }}
-            </RouterLink>
-            <Button v-if="order.status === 'pending_payment'" as-child size="sm" class="rounded-full bg-foreground font-semibold text-background hover:bg-foreground/85">
-              <router-link :to="`/pay?guest=1&order_no=${order.order_no}`">
-                <CreditCard class="h-4 w-4" />
-                {{ t('guestOrders.payNow') }}
-              </router-link>
-            </Button>
-          </div>
-        </div>
-      </div>
-
-      <PaginationNav
-        :current-page="pagination.page"
-        :total-pages="pagination.total_page"
-        :loading="loading"
-        @change-page="changePage"
-      />
-    </div>
-  </div>
-</template>
-
 <script setup lang="ts">
-import { ClipboardList, Search, Eye, CreditCard } from 'lucide-vue-next'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { Alert, AlertDescription } from '@/components/ui/alert'
-import { Badge } from '@/components/ui/badge'
-import { Button, buttonVariants } from '@/components/ui/button'
+import { ChevronRight, Mail, PencilLine } from 'lucide-vue-next'
+import TradeLayout from '@/components/market/TradeLayout.vue'
+import GuestAuthForm from '@/components/order/GuestAuthForm.vue'
+import OrderSummaryRow from '@/components/order/OrderSummaryRow.vue'
+import PaginationNav from '@/components/PaginationNav.vue'
+import FormField from '@/components/FormField.vue'
+import EmptyState from '@/components/EmptyState.vue'
 import { Input } from '@/components/ui/input'
-import EmptyState from '../components/EmptyState.vue'
-import PaginationNav from '../components/PaginationNav.vue'
-import { useGuestOrders } from '../composables/useGuestOrders'
+import { useGuestOrders } from '@/composables/useGuestOrders'
 
 const { t } = useI18n()
+const { email, orderPassword, orderNo, loading, error, orders, pagination, searched,
+  hasSavedAuth, clearSaved, handleSearch, editSearch, emptyMessage, changePage } = useGuestOrders()
+const submitting = ref(false)
+const maskedEmail = computed(() => email.value.trim().replace(/^(.).*@/, '$1***@'))
 
-const {
-  savedAuth, email, orderPassword, orderNo, loading, error, orders, pagination,
-  hasSavedAuth, clearSaved, handleSearch, emptyMessage, changePage,
-  statusLabel, statusVariant, formatMoney, formatDiscountMoney, hasDiscountAmount, hasDiscount, formatDate,
-} = useGuestOrders()
+async function search() {
+  submitting.value = true
+  await handleSearch()
+  submitting.value = false
+}
 </script>
+
+<template>
+  <TradeLayout :title="searched ? t('navbar.guestOrders') : undefined">
+    <template v-if="searched" #actions>
+      <button type="button" class="trade-link" @click="clearSaved">{{ t('guestOrders.clearSaved') }}</button>
+    </template>
+    <div v-if="loading && !searched && !submitting" class="trade-stack" role="status" :aria-label="t('guestOrders.searching')">
+      <div class="theme-skeleton h-16 rounded-xl"></div>
+      <div class="theme-skeleton h-44 rounded-xl"></div>
+    </div>
+    <GuestAuthForm v-else-if="!searched" v-model:email="email" v-model:password="orderPassword"
+      :title="t('navbar.guestOrders')" :hint="t('guestOrders.tip')" :submit-label="t('guestOrders.search')"
+      :error="error" :loading="loading" @submit="search">
+      <FormField v-slot="{ id }" :label="t('guestOrders.orderNoPlaceholder')">
+        <Input :id="id" v-model="orderNo" type="text" autocomplete="off" :placeholder="t('trade.optionalOrder')" />
+      </FormField>
+      <template #links>
+        <RouterLink to="/me/orders" class="trade-link">{{ t('trade.memberOrders') }}<ChevronRight /></RouterLink>
+        <button v-if="hasSavedAuth" type="button" class="trade-link" @click="clearSaved">{{ t('guestOrders.clearSaved') }}</button>
+      </template>
+    </GuestAuthForm>
+    <div v-else class="trade-stack">
+      <section class="trade-panel trade-row">
+        <div class="flex min-w-0 flex-wrap items-center gap-2 text-sm">
+          <Mail class="size-4 shrink-0 text-primary" aria-hidden="true" />
+          <span>{{ maskedEmail }}</span>
+          <span v-if="orderNo" class="text-muted-foreground">{{ orderNo }}</span>
+        </div>
+        <button v-if="orders.length" class="trade-link" :disabled="loading" @click="editSearch">
+          <PencilLine aria-hidden="true" />{{ t('trade.editQuery') }}
+        </button>
+      </section>
+      <EmptyState v-if="!orders.length" icon="order" :title="emptyMessage" :description="t('trade.noMatches')"
+        :action-label="t('trade.editQuery')" @action="editSearch" />
+      <section v-else class="trade-panel @container divide-y" :class="{ 'opacity-60': loading }" :aria-busy="loading">
+        <OrderSummaryRow v-for="order in orders" :key="order.order_no" :order="order" guest />
+      </section>
+      <PaginationNav compact :current-page="pagination.page" :total-pages="pagination.total_page" :loading="loading" @change-page="changePage" />
+    </div>
+  </TradeLayout>
+</template>

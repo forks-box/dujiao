@@ -31,7 +31,7 @@
           <ErrorBoundary>
             <RouterView v-slot="{ Component }">
               <Transition name="page-fade" mode="out-in">
-                <component :is="Component" />
+                <component :is="Component" :key="route.params.order_no as string" />
               </Transition>
             </RouterView>
           </ErrorBoundary>
@@ -39,7 +39,7 @@
         <template v-if="showStoreNav">
           <Footer />
           <BackToTop />
-          <MobileBottomNav />
+          <MobileBottomNav v-if="!hideBottomNav" />
         </template>
       </template>
     </template>
@@ -74,6 +74,7 @@ const appStore = useAppStore()
 const route = useRoute()
 const isResellerConsole = computed(() => route.meta.resellerConsole === true)
 const isAuthPage = computed(() => route.meta.userGuest === true)
+const hideBottomNav = computed(() => ['checkout', 'payment'].includes(String(route.name)))
 const showStoreNav = computed(() => !isResellerConsole.value && !isAuthPage.value && route.matched.length > 0)
 // getActiveTemplate 读取 appStore.config（响应式），config 加载后会重新计算
 const activeTemplate = computed(() => getActiveTemplate())
@@ -102,7 +103,8 @@ watch(() => appStore.config?.storefront_template, (value) => rememberTemplate(va
     --market-header-height: 4rem;
   }
 }
-:root:not(.dark) .market-store {
+/* 挂到 body 的快速购买和外观菜单也使用当前商城配色。 */
+:root:not(.dark):has(.market-store) {
   --market-green: #176b58;
   --market-tint: #e2f0e9;
   --ui-bg-page: #f8f8f5;
@@ -116,7 +118,6 @@ watch(() => appStore.config?.storefront_template, (value) => rememberTemplate(va
   --ui-accent-soft: var(--market-tint);
   --ui-focus-ring: #176b5830;
 }
-/* 在商城启用时让挂到 body 的快速购买和外观菜单共享深色底色。 */
 :root.dark:has(.market-store) {
   --market-green: #87dec3;
   --market-tint: #223e39;
@@ -158,13 +159,28 @@ watch(() => appStore.config?.storefront_template, (value) => rememberTemplate(va
 .market-store > main > .bg-background {
   background-color: transparent;
 }
-/* 固定底栏的空间留在页脚末尾，商品页同时避开浮动购买条。 */
+/* 交易页使用和正文对齐的页头与页脚，移动操作条替代底部导航。 */
+.market-store:has(.trade-page) .market-width {
+  max-width: 75rem;
+}
+.market-store:has(.trade-page) > footer > .market-width {
+  padding-block: 17px;
+}
+@media (width < 40rem) {
+  .market-store:has(.trade-page) .market-width { width: calc(100% - 28px); }
+}
 @media (width < 64rem) {
-  .market-store > footer {
+  .market-store:has(.store-tabs) > footer {
     padding-bottom: calc(3.5rem + env(safe-area-inset-bottom, 0px));
   }
-  .market-store:has(.purchase-bar) > footer {
-    padding-bottom: calc(3.5rem + env(safe-area-inset-bottom, 0px) + 4rem);
+  .market-store:has(.trade-bar, .purchase-bar) > .store-tabs {
+    display: none;
+  }
+  .market-store:has(.trade-bar, .purchase-bar) > footer {
+    padding-bottom: calc(5rem + env(safe-area-inset-bottom, 0px));
+  }
+  .market-store:has(.trade-bar, .purchase-bar) .back-to-top {
+    bottom: calc(5.75rem + env(safe-area-inset-bottom, 0px));
   }
 }
 .market-store .theme-float {

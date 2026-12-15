@@ -479,7 +479,7 @@ export function useProductDetail(options: { onLoaded?: () => void } = {}) {
       return
     }
     cartStore.addItem(buildItemPayload(sku), quantity.value)
-    toast.success(t('toast.addedToCart'))
+    toast.success(t('toast.addedToCart'), { action: { label: t('trade.viewCart'), onClick: () => router.push('/cart') } })
   }
 
   const buyNow = () => {

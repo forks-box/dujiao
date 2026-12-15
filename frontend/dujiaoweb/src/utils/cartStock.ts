@@ -42,6 +42,52 @@ export const cartItemPurchaseMin = (item: Pick<CartItem, 'minPurchaseQuantity'>)
   return minimum && minimum > 0 ? minimum : 1
 }
 
+const hasItemStockSnapshot = (item: CartItem) => Boolean(String(item.skuStockSnapshotAt || '').trim())
+
+const shouldEnforceItemStock = (item: CartItem) => {
+  if (item.skuStockQuantityHidden === true) return false
+  if (item.fulfillmentType === 'auto') return true
+  if (item.fulfillmentType === 'upstream') return true
+  if (item.fulfillmentType !== 'manual') return false
+  if (!hasItemStockSnapshot(item)) return false
+  const total = normalizeManualStockTotal(item.skuManualStockTotal)
+  if (total === -1) return false
+  if (item.skuStockEnforced === true) return true
+  if (item.skuStockEnforced === false) return false
+  return true
+}
+
+export const itemAvailableStock = (item: CartItem) => {
+  if (item.skuStockQuantityHidden === true) {
+    return item.skuStockStatus === 'out_of_stock' ? 0 : null
+  }
+  if (!shouldEnforceItemStock(item)) return null
+  if (item.fulfillmentType === 'upstream') {
+    const upstreamStock = Number(item.skuUpstreamStock ?? 0)
+    if (upstreamStock === -1) return null // 无限库存
+    return Math.max(upstreamStock, 0)
+  }
+  if (item.fulfillmentType === 'auto') {
+    return normalizeStockNumber(item.skuAutoStockAvailable)
+  }
+  const total = normalizeManualStockTotal(item.skuManualStockTotal)
+  if (total === -1) return null
+  return total
+}
+
+export const itemMaxQuantity = (item: CartItem) => {
+  const available = itemAvailableStock(item)
+  const purchaseLimit = cartItemPurchaseLimit(item)
+  if (available === null && purchaseLimit === null) return Number.MAX_SAFE_INTEGER
+  if (available === null) return purchaseLimit || 0
+  if (purchaseLimit === null) return Math.max(available, 0)
+  return Math.max(Math.min(available, purchaseLimit), 0)
+}
+
+export const cartItemKey = (item: CartItem) => `${item.productId}:${normalizeSkuId(item.skuId)}`
+
+export type StockIssue = 'unavailable' | 'invalidSku'
+
 const resolveActiveSkus = (product: any) => {
   const rows = Array.isArray(product?.skus) ? product.skus : []
   return rows.filter((sku: any) => Boolean(sku?.is_active))
@@ -51,13 +97,13 @@ const resolveMatchedSku = (item: CartItem, activeSkus: any[]) => {
   const skuId = normalizeSkuId(item.skuId)
   if (skuId > 0) {
     const matchedById = activeSkus.find((sku: any) => normalizeSkuId(sku?.id) === skuId)
-    if (matchedById) return matchedById
+    return matchedById ?? null
   }
 
   const skuCode = normalizeSkuCode(item.skuCode)
   if (skuCode) {
     const matchedByCode = activeSkus.find((sku: any) => normalizeSkuCode(sku?.sku_code) === skuCode)
-    if (matchedByCode) return matchedByCode
+    return matchedByCode ?? null
   }
 
   if (activeSkus.length === 1) {
@@ -80,15 +126,15 @@ const shouldEnforceSkuStock = (product: any, sku: any) => {
 }
 
 export const refreshCartStockSnapshots = async (cartStore: CartStoreLike) => {
+  const issues: Record<string, StockIssue> = {}
   const items = Array.isArray(cartStore.items) ? cartStore.items : []
-  if (items.length === 0) return
+  if (items.length === 0) return issues
 
   const slugSet = new Set<string>()
   for (const item of items) {
     const slug = String(item.slug || '').trim()
     if (slug) slugSet.add(slug)
   }
-  if (slugSet.size === 0) return
 
   const productMap = new Map<string, any>()
   const requests = Array.from(slugSet).map(async (slug) => {
@@ -107,15 +153,19 @@ export const refreshCartStockSnapshots = async (cartStore: CartStoreLike) => {
 
   for (const item of items) {
     const slug = String(item.slug || '').trim()
-    if (!slug) continue
     const product = productMap.get(slug)
-    if (!product) continue
+    if (!product || Number(product.id) !== item.productId) {
+      issues[cartItemKey(item)] = 'unavailable'
+      continue
+    }
 
     const activeSkus = resolveActiveSkus(product)
-    if (activeSkus.length === 0) continue
 
     const matchedSku = resolveMatchedSku(item, activeSkus)
-    if (!matchedSku) continue
+    if (!matchedSku) {
+      issues[cartItemKey(item)] = 'invalidSku'
+      continue
+    }
 
     const manualStockTotal = normalizeManualStockTotal(matchedSku?.manual_stock_total)
     const manualStockLocked = normalizeStockNumber(matchedSku?.manual_stock_locked)
@@ -128,6 +178,8 @@ export const refreshCartStockSnapshots = async (cartStore: CartStoreLike) => {
 
     cartStore.patchItem(item.productId, item.skuId, {
       ...resolveCartPricingSnapshot(product, matchedSku),
+      purchaseType: product.purchase_type ?? item.purchaseType,
+      paymentChannelIds: Array.isArray(product.payment_channel_ids) ? product.payment_channel_ids : undefined,
       skuCode: String(matchedSku?.sku_code || item.skuCode || ''),
       skuSpecValues: (matchedSku?.spec_values && typeof matchedSku.spec_values === 'object')
         ? matchedSku.spec_values
@@ -151,4 +203,5 @@ export const refreshCartStockSnapshots = async (cartStore: CartStoreLike) => {
       manualFormSchema: product?.manual_form_schema || {},
     })
   }
+  return issues
 }

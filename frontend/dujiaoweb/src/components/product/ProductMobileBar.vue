@@ -35,7 +35,7 @@
           <Button variant="secondary" size="lg" class="rounded-xl font-bold" :disabled="!canPurchase" @click="$emit('addToCart')">
             {{ t('productDetail.addToCart') }}
           </Button>
-          <Button size="lg" class="rounded-xl font-bold" :disabled="!canPurchase" @click="$emit('buyNow')">
+          <Button size="lg" class="rounded-xl bg-foreground font-bold text-background hover:bg-foreground/85" :disabled="!canPurchase" @click="$emit('buyNow')">
             {{ t('productDetail.buyNow') }}
           </Button>
         </template>
@@ -73,10 +73,8 @@ defineEmits<{
 </script>
 
 <style scoped>
-/* 经典店面还保留底部导航，购买条紧贴在它上方。 */
+
 .market-store .purchase-bar {
-  bottom: calc(3.5rem + env(safe-area-inset-bottom, 0px));
-  padding-bottom: 0;
   box-shadow: 0 -4px 14px #1c241907;
 }
 .market-store .purchase-bar > div { gap: 8px; padding: 10px 3%; }
@@ -89,6 +87,9 @@ defineEmits<{
 .market-store button {
   padding-inline: clamp(10px, 3.5vw, 24px);
   border-radius: 999px;
+  min-height: 44px;
+  height: auto;
+  white-space: normal;
   font-weight: 600;
 }
 @media (max-width: 359px) {

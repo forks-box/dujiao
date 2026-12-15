@@ -7,6 +7,7 @@ import { fulfillmentStatusLabel, fulfillmentTypeLabel } from '../utils/fulfillme
 import { amountToCents, centsToAmount } from '../utils/money'
 import { buildSkuDisplayTextFromSnapshot } from '../utils/sku'
 import { getImageUrl } from '../utils/image'
+import { toast } from './useToast'
 import { copyText } from '../utils/clipboard'
 
 interface ManualFormSnapshotField {
@@ -292,7 +293,9 @@ export function useOrderDisplayHelpers(order: Ref<any>) {
       fulfillmentCopied.value = true
       if (fulfillmentCopiedTimer) clearTimeout(fulfillmentCopiedTimer)
       fulfillmentCopiedTimer = setTimeout(() => { fulfillmentCopied.value = false }, 1500)
-    } catch {}
+    } catch {
+      toast.error(t('payment.copyFailed'))
+    }
   }
 
   return {

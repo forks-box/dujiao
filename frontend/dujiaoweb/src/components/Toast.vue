@@ -1,6 +1,6 @@
 <template>
   <Teleport to="body">
-    <div class="fixed z-[100] pointer-events-none" :class="positionClass">
+    <div class="fixed z-[100] w-max max-w-[calc(100%-2rem)] pointer-events-none" :class="positionClass">
       <TransitionGroup
         enter-active-class="transition duration-300 ease-out"
         enter-from-class="opacity-0 translate-y-2 scale-95"
@@ -13,13 +13,13 @@
           v-for="item in toasts"
           :key="item.id"
           role="alert"
-          class="toast-item pointer-events-auto mb-2 flex items-center gap-2 rounded-xl border px-4 py-3 text-sm font-medium shadow-lg backdrop-blur-xl"
+          class="toast-item max-w-full pointer-events-auto mb-2 flex items-center gap-2 rounded-xl border px-4 py-3 text-sm font-medium shadow-lg backdrop-blur-xl"
           :class="typeClass(item.type)"
         >
           <Check v-if="item.type === 'success'" class="h-4 w-4 shrink-0" />
           <X v-else-if="item.type === 'error'" class="h-4 w-4 shrink-0" />
           <Info v-else class="h-4 w-4 shrink-0" />
-          <span class="flex-1">{{ item.message }}</span>
+          <span class="min-w-0 flex-1 wrap-anywhere">{{ item.message }}</span>
           <button
             v-if="item.action"
             class="ml-2 shrink-0 rounded-lg px-2.5 py-1 text-xs font-bold underline underline-offset-2 transition-colors hover:opacity-80"
@@ -39,7 +39,7 @@ import { useToast, type ToastItem } from '../composables/useToast'
 
 const { toasts, removeToast } = useToast()
 
-const positionClass = 'bottom-6 left-1/2 -translate-x-1/2 md:bottom-auto md:top-6 flex flex-col items-center'
+const positionClass = 'bottom-[calc(5.5rem+env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 md:bottom-auto md:top-6 flex flex-col items-center'
 
 const typeClass = (type: string) => {
   switch (type) {

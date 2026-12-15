@@ -1,6 +1,6 @@
 <template>
   <ol
-    class="flex list-none items-center"
+    class="flex min-w-0 list-none items-center gap-2 max-sm:w-full"
     :class="plain ? '' : 'rounded-2xl border bg-card/80 p-4 backdrop-blur'"
     :aria-label="t('checkoutSteps.label')"
   >
@@ -16,7 +16,7 @@
           class="flex-1 h-0.5 rounded-full transition-colors"
           :class="step.status === 'upcoming' ? 'bg-foreground/15' : plain ? 'bg-foreground' : 'bg-primary'"
         ></div>
-        <div class="flex items-center gap-2 shrink-0">
+        <div class="flex items-center gap-1.5 shrink-0">
           <span
             class="w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold border-2 transition-colors"
             :class="step.status === 'upcoming'
@@ -27,8 +27,9 @@
             <span v-else>{{ idx + 1 }}</span>
           </span>
           <span
-            class="text-sm font-medium hidden sm:inline"
-            :class="step.status !== 'upcoming' ? 'text-foreground' : 'text-muted-foreground'"
+            class="text-[11px] font-medium min-[400px]:text-xs sm:text-sm"
+            :class="[step.status !== 'upcoming' ? 'text-foreground' : 'text-muted-foreground',
+              step.status !== 'current' && 'max-[360px]:sr-only']"
           >
             {{ step.label }}
           </span>
@@ -74,7 +75,7 @@ const steps = computed(() => {
         : idx === activeIdx
           ? 'current'
           : 'upcoming'
-    return { key, label: t(`${key}.title`), status }
+    return { key, label: t(key === 'payment' ? 'trade.pay' : key === 'checkout' ? 'trade.confirmOrder' : 'cart.title'), status }
   })
 })
 </script>

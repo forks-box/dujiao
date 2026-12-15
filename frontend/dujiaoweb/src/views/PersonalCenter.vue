@@ -1,5 +1,17 @@
 <template>
-  <div class="relative min-h-screen overflow-hidden bg-background text-foreground pt-24 pb-16">
+  <TradeLayout v-if="currentSection === 'orders'" :title="t('orders.title')">
+    <template #actions>
+      <div class="flex flex-wrap gap-x-5">
+        <RouterLink to="/me" class="trade-link">{{ t('personalCenter.title') }}</RouterLink>
+        <RouterLink to="/products" class="trade-link">{{ t('orders.continueShopping') }}<ChevronRight /></RouterLink>
+      </div>
+    </template>
+    <Alert v-if="globalAlert" :variant="pageAlertVariant(globalAlert.level)" :class="pageAlertToneClass(globalAlert.level)" class="mb-[17px]">
+      <AlertDescription>{{ globalAlert.message }}</AlertDescription>
+    </Alert>
+    <OrdersPanel standalone />
+  </TradeLayout>
+  <div v-else class="relative min-h-screen overflow-hidden bg-background text-foreground pt-24 pb-16">
     <div class="container relative z-10 mx-auto px-4">
       <header class="theme-float relative mb-5 overflow-hidden rounded-[22px] bg-card md:rounded-[28px] lg:mb-6">
         <div class="relative flex flex-col gap-6 p-6 lg:flex-row lg:items-center lg:justify-between lg:p-8">
@@ -293,7 +305,6 @@
 
           <ProfilePanel v-else-if="currentSection === 'profile'" />
           <SecurityPanel v-else-if="currentSection === 'security'" />
-          <OrdersPanel v-else-if="currentSection === 'orders'" />
           <WalletPanel v-else-if="currentSection === 'wallet'" />
           <AffiliatePanel v-else-if="currentSection === 'affiliate'" />
           <div v-else-if="currentSection === 'reseller' && canAccessResellerConsole" class="theme-float rounded-[22px] bg-card p-5 md:p-6">
@@ -323,6 +334,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import ProfilePanel from './personal/ProfilePanel.vue'
 import SecurityPanel from './personal/SecurityPanel.vue'
+import TradeLayout from '@/components/market/TradeLayout.vue'
 import OrdersPanel from './personal/OrdersPanel.vue'
 import WalletPanel from './personal/WalletPanel.vue'
 import GiftCardPanel from './personal/GiftCardPanel.vue'

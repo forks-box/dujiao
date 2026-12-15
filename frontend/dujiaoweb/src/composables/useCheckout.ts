@@ -10,7 +10,7 @@ import { debounceAsync } from '../utils/debounce'
 import { type PageAlert } from '../utils/alerts'
 import { amountToCents, basisPointsToPercent, centsToAmount, parseInteger, rateToBasisPoints } from '../utils/money'
 import { buildSkuDisplayText, normalizeSkuId } from '../utils/sku'
-import { refreshCartStockSnapshots, cartItemPurchaseLimit as itemPurchaseLimit, cartItemPurchaseMin as itemPurchaseMin } from '../utils/cartStock'
+import { refreshCartStockSnapshots, itemAvailableStock, itemMaxQuantity, cartItemKey, type StockIssue, cartItemPurchaseLimit as itemPurchaseLimit, cartItemPurchaseMin as itemPurchaseMin } from '../utils/cartStock'
 import { getImageUrl } from '../utils/image'
 import { getAffiliateCode, getAffiliateVisitorKey } from '../utils/affiliate'
 import { saveGuestOrderAuth } from '../utils/guestOrderAuth'
@@ -73,6 +73,8 @@ export function useCheckout() {
   const previewRequestId = ref(0)
   const couponRefreshing = ref(false)
   const syncingStock = ref(false)
+  const stockIssues = ref<Record<string, StockIssue>>({})
+  const hasStockIssue = computed(() => cartItems.value.some(item => stockIssues.value[cartItemKey(item)]))
   const orderPaymentChannels = ref<any[]>([])
   const orderPaymentChannelsRequestId = ref(0)
 
@@ -82,7 +84,23 @@ export function useCheckout() {
   const walletLoading = ref(false)
   const walletBalance = ref('0')
 
-  // Payment channels
+  // 未限制渠道的商品不参与交集。空交集需要提示买家分开结算。
+  const allowedChannelIds = computed(() => {
+    let allowed: Set<number> | undefined
+    for (const item of cartItems.value) {
+      const ids = item.paymentChannelIds
+      if (!ids?.length) continue
+      if (!allowed) {
+        allowed = new Set(ids.map(Number))
+      } else {
+        const current = new Set(ids.map(Number))
+        for (const id of allowed) if (!current.has(id)) allowed.delete(id)
+      }
+    }
+    return allowed
+  })
+  const conflictingChannels = computed(() => allowedChannelIds.value?.size === 0)
+
   const paymentChannels = computed(() => {
     const list = userAuthStore.isAuthenticated
       ? orderPaymentChannels.value
@@ -96,27 +114,8 @@ export function useCheckout() {
       }
       return true
     })
-    // 按购物车中商品允许的支付渠道交集过滤
-    const items = cartItems.value
-    if (items.length > 0) {
-      let intersectionArr: number[] | null = null
-      for (const item of items) {
-        const ids = item.paymentChannelIds
-        if (!Array.isArray(ids) || ids.length === 0) continue
-        const idSet = new Set(ids.map(Number))
-        if (intersectionArr === null) {
-          intersectionArr = [...idSet]
-        } else {
-          intersectionArr = intersectionArr.filter((id) => idSet.has(id))
-        }
-      }
-      if (intersectionArr !== null && intersectionArr.length > 0) {
-        const allowedSet = new Set(intersectionArr)
-        filtered = filtered.filter((ch: any) => allowedSet.has(Number(ch?.id)))
-      } else if (intersectionArr !== null) {
-        filtered = []
-      }
-    }
+    const allowed = allowedChannelIds.value
+    if (allowed) filtered = filtered.filter((channel: any) => allowed.has(Number(channel.id)))
     return filtered.filter((ch: any) => !isChannelHiddenForAmount(ch))
   })
 
@@ -588,7 +587,7 @@ export function useCheckout() {
   }
 
   const canSubmit = computed(() => {
-    if (syncingStock.value) return false
+    if (syncingStock.value || hasStockIssue.value) return false
     if (submitting.value) return false
     if (cartItems.value.length === 0) return false
     if (!manualFormValidation.value.valid) return false
@@ -612,6 +611,7 @@ export function useCheckout() {
 
   const submitBlockedReason = computed(() => {
     if (syncingStock.value) return t('checkout.stockSyncing')
+    if (hasStockIssue.value) return t('trade.checkItems')
     if (cartItems.value.length === 0) return t('checkout.errors.emptyCart')
     if (!manualFormValidation.value.valid) {
       return manualFormValidation.value.firstError || t('checkout.errors.manualFormInvalid')
@@ -707,55 +707,34 @@ export function useCheckout() {
   const debouncedLoadOrderPaymentChannels = debounceAsync(loadOrderPaymentChannels, 250)
 
   const syncCartStockSnapshots = async () => {
-    if (isBuyNowMode.value) return
     if (syncingStock.value) return
     syncingStock.value = true
     try {
-      await refreshCartStockSnapshots(cartStore)
+      const direct = buyNowStore.item
+      stockIssues.value = await refreshCartStockSnapshots(isBuyNowMode.value ? {
+        items: direct ? [direct] : [],
+        patchItem: (_, __, patch) => {
+          if (direct && direct === buyNowStore.item) buyNowStore.setItem({ ...direct, ...patch })
+        },
+      } : cartStore)
     } finally {
       syncingStock.value = false
+      debouncedLoadPreview()
     }
   }
 
   const loadPreview = async () => {
-    if (syncingStock.value) {
-      preview.value = null
-      orderPaymentChannels.value = []
-      previewError.value = ''
-      couponRefreshing.value = false
-      return
-    }
-    if (cartItems.value.length === 0) {
-      preview.value = null
-      orderPaymentChannels.value = []
-      previewError.value = ''
-      couponRefreshing.value = false
-      return
-    }
-    if (isGuestCheckout.value && (!guestEmail.value.trim() || !guestPassword.value.trim() || !guestEmailValid.value)) {
-      preview.value = null
-      orderPaymentChannels.value = []
-      previewError.value = ''
-      couponRefreshing.value = false
-      return
-    }
-
-    if (cartItems.value.some((item) => itemStockExceeded(item))) {
-      preview.value = null
-      orderPaymentChannels.value = []
-      previewError.value = ''
-      couponRefreshing.value = false
-      return
-    }
-    if (cartItems.value.some((item) => itemMinNotMet(item))) {
-      preview.value = null
-      orderPaymentChannels.value = []
-      previewError.value = ''
-      couponRefreshing.value = false
-      return
-    }
-
     const requestId = ++previewRequestId.value
+    const guestIncomplete = isGuestCheckout.value && (!guestEmailValid.value || !guestPasswordValid.value)
+    if (syncingStock.value || hasStockIssue.value || guestIncomplete || !cartItems.value.length ||
+        cartItems.value.some(item => itemStockExceeded(item) || itemMinNotMet(item))) {
+      previewLoading.value = false
+      preview.value = null
+      orderPaymentChannels.value = []
+      previewError.value = ''
+      couponRefreshing.value = false
+      return
+    }
     previewLoading.value = true
     previewError.value = ''
 
@@ -821,8 +800,8 @@ export function useCheckout() {
     submitting.value = true
     try {
       await loadPreviewNow()
-      if (previewError.value) {
-        error.value = previewError.value
+      if (previewError.value || !preview.value) {
+        error.value = previewError.value || t('checkout.previewFailed')
         return
       }
 
@@ -838,17 +817,14 @@ export function useCheckout() {
         const response = await userOrderAPI.createAndPay(payload)
         responseData = response.data.data
       } else {
+        const auth = { email: guestEmail.value.trim(), order_password: guestPassword.value }
         const response = await guestOrderAPI.createAndPay({
           ...payload,
-          email: guestEmail.value.trim(),
-          order_password: guestPassword.value,
+          ...auth,
           captcha_payload: getGuestCaptchaPayload(),
         })
-        saveGuestOrderAuth({
-          email: guestEmail.value.trim(),
-          order_password: guestPassword.value,
-        })
         responseData = response.data.data
+        if (responseData?.order_no) saveGuestOrderAuth(auth)
       }
 
       if (!responseData?.order_no) {
@@ -861,7 +837,7 @@ export function useCheckout() {
       const query = userAuthStore.isAuthenticated
         ? `order_no=${encodeURIComponent(responseData.order_no)}`
         : `guest=1&order_no=${encodeURIComponent(responseData.order_no)}`
-      router.push(`/pay?${query}`)
+      router.push(`/pay?${query}&from=${isBuyNowMode.value ? 'buynow' : 'cart'}`)
     } catch (err: any) {
       error.value = err.message || t('checkout.errors.submitFailed')
       if (guestCaptchaEnabled.value && captchaProvider.value === 'image') {
@@ -932,7 +908,6 @@ export function useCheckout() {
       await appStore.loadConfig()
     }
     await syncCartStockSnapshots()
-    debouncedLoadPreview()
     loadWalletBalance()
   })
 
@@ -940,8 +915,6 @@ export function useCheckout() {
     debouncedLoadPreview.cancel()
     debouncedLoadOrderPaymentChannels.cancel()
   })
-
-  const cartItemKey = (item: CartItem) => `${item.productId}:${normalizeSkuId(item.skuId)}`
 
   const itemSkuDisplay = (item: CartItem) => buildSkuDisplayText({
     skuCode: item.skuCode,
@@ -1025,62 +998,6 @@ export function useCheckout() {
     return originalCents !== null && payableCents !== null && originalCents > payableCents
   }
 
-  const normalizeStockNumber = (value: unknown) => {
-    const numberValue = Number(value)
-    if (!Number.isFinite(numberValue)) return 0
-    return Math.max(Math.floor(numberValue), 0)
-  }
-
-  const normalizeManualStockTotal = (value: unknown) => {
-    const numberValue = Number(value)
-    if (!Number.isFinite(numberValue)) return 0
-    const integerValue = Math.floor(numberValue)
-    if (integerValue === -1) return -1
-    return Math.max(integerValue, 0)
-  }
-
-  const hasItemStockSnapshot = (item: CartItem) => Boolean(String(item.skuStockSnapshotAt || '').trim())
-
-  const shouldEnforceItemStock = (item: CartItem) => {
-    if (item.skuStockQuantityHidden === true) return false
-    if (item.fulfillmentType === 'auto') return true
-    if (item.fulfillmentType === 'upstream') return true
-    if (item.fulfillmentType !== 'manual') return false
-    if (!hasItemStockSnapshot(item)) return false
-    const total = normalizeManualStockTotal(item.skuManualStockTotal)
-    if (total === -1) return false
-    if (item.skuStockEnforced === true) return true
-    if (item.skuStockEnforced === false) return false
-    return true
-  }
-
-  const itemAvailableStock = (item: CartItem) => {
-    if (item.skuStockQuantityHidden === true) {
-      return item.skuStockStatus === 'out_of_stock' ? 0 : null
-    }
-    if (!shouldEnforceItemStock(item)) return null
-    if (item.fulfillmentType === 'upstream') {
-      const upstreamStock = Number(item.skuUpstreamStock ?? 0)
-      if (upstreamStock === -1) return null // 无限库存
-      return Math.max(upstreamStock, 0)
-    }
-    if (item.fulfillmentType === 'auto') {
-      return normalizeStockNumber(item.skuAutoStockAvailable)
-    }
-    const total = normalizeManualStockTotal(item.skuManualStockTotal)
-    if (total === -1) return null
-    return total
-  }
-
-  const itemMaxQuantity = (item: CartItem) => {
-    const available = itemAvailableStock(item)
-    const purchaseLimit = itemPurchaseLimit(item)
-    if (available === null && purchaseLimit === null) return Number.MAX_SAFE_INTEGER
-    if (available === null) return purchaseLimit || 0
-    if (purchaseLimit === null) return Math.max(available, 0)
-    return Math.max(Math.min(available, purchaseLimit), 0)
-  }
-
   const itemStockExceeded = (item: CartItem) => {
     const qty = parseInteger(item.quantity)
     if (qty === null) return true
@@ -1128,6 +1045,7 @@ export function useCheckout() {
     itemSkuDisplay,
     itemStockExceeded,
     itemStockHint,
+    stockIssues, hasStockIssue, syncingStock, syncCartStockSnapshots,
     checkoutItemCurrency,
     checkoutItemPriceParts,
     checkoutItemOriginalPriceParts,
@@ -1147,6 +1065,7 @@ export function useCheckout() {
     guestEmail,
     guestPassword,
     guestEmailValid,
+    guestPasswordValid,
     guestCaptchaEnabled,
     captchaProvider,
     guestCaptchaPayload,
@@ -1181,6 +1100,7 @@ export function useCheckout() {
     // payment channels
     requiresOnlineChannel,
     paymentChannels,
+    conflictingChannels,
     selectedChannelId,
     isChannelDisabledForAmount,
     channelAmountLimitHint,

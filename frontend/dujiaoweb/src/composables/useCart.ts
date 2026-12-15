@@ -3,9 +3,9 @@ import { useI18n } from 'vue-i18n'
 import { useCartStore, type CartItem } from '../stores/cart'
 import { useAppStore } from '../stores/app'
 import { amountToCents, centsToAmount, parseInteger } from '../utils/money'
-import { buildSkuDisplayText, normalizeSkuId } from '../utils/sku'
+import { buildSkuDisplayText } from '../utils/sku'
 import {
-  refreshCartStockSnapshots,
+  refreshCartStockSnapshots, cartItemKey, itemAvailableStock, itemMaxQuantity, type StockIssue,
   cartItemPurchaseLimit as itemPurchaseLimit,
   cartItemPurchaseMin as itemPurchaseMin,
 } from '../utils/cartStock'
@@ -48,6 +48,7 @@ export function useCart() {
         label: t('cart.undo'),
         onClick: () => {
           cartStore.addItem(removedItem, removedItem.quantity)
+          void refresh()
         },
       },
     })
@@ -100,8 +101,6 @@ export function useCart() {
     target.value = String(item.quantity)
   }
 
-  const cartItemKey = (item: CartItem) => `${item.productId}:${normalizeSkuId(item.skuId)}`
-
   const itemSkuDisplay = (item: CartItem) => buildSkuDisplayText({
     skuCode: item.skuCode,
     specValues: item.skuSpecValues,
@@ -113,62 +112,6 @@ export function useCart() {
     const rawImage = String(item.image || '').trim()
     if (!rawImage) return ''
     return getImageUrl(rawImage)
-  }
-
-  const normalizeStockNumber = (value: unknown) => {
-    const numberValue = Number(value)
-    if (!Number.isFinite(numberValue)) return 0
-    return Math.max(Math.floor(numberValue), 0)
-  }
-
-  const normalizeManualStockTotal = (value: unknown) => {
-    const numberValue = Number(value)
-    if (!Number.isFinite(numberValue)) return 0
-    const integerValue = Math.floor(numberValue)
-    if (integerValue === -1) return -1
-    return Math.max(integerValue, 0)
-  }
-
-  const hasItemStockSnapshot = (item: CartItem) => Boolean(String(item.skuStockSnapshotAt || '').trim())
-
-  const shouldEnforceItemStock = (item: CartItem) => {
-    if (item.skuStockQuantityHidden === true) return false
-    if (item.fulfillmentType === 'auto') return true
-    if (item.fulfillmentType === 'upstream') return true
-    if (item.fulfillmentType !== 'manual') return false
-    if (!hasItemStockSnapshot(item)) return false
-    const total = normalizeManualStockTotal(item.skuManualStockTotal)
-    if (total === -1) return false
-    if (item.skuStockEnforced === true) return true
-    if (item.skuStockEnforced === false) return false
-    return true
-  }
-
-  const itemAvailableStock = (item: CartItem) => {
-    if (item.skuStockQuantityHidden === true) {
-      return item.skuStockStatus === 'out_of_stock' ? 0 : null
-    }
-    if (!shouldEnforceItemStock(item)) return null
-    if (item.fulfillmentType === 'upstream') {
-      const upstreamStock = Number(item.skuUpstreamStock ?? 0)
-      if (upstreamStock === -1) return null
-      return Math.max(upstreamStock, 0)
-    }
-    if (item.fulfillmentType === 'auto') {
-      return normalizeStockNumber(item.skuAutoStockAvailable)
-    }
-    const total = normalizeManualStockTotal(item.skuManualStockTotal)
-    if (total === -1) return null
-    return total
-  }
-
-  const itemMaxQuantity = (item: CartItem) => {
-    const available = itemAvailableStock(item)
-    const purchaseLimit = itemPurchaseLimit(item)
-    if (available === null && purchaseLimit === null) return Number.MAX_SAFE_INTEGER
-    if (available === null) return purchaseLimit || 0
-    if (purchaseLimit === null) return Math.max(available, 0)
-    return Math.max(Math.min(available, purchaseLimit), 0)
   }
 
   const itemStockHint = (item: CartItem) => {
@@ -185,9 +128,23 @@ export function useCart() {
 
   const quantityWarning = (item: CartItem) => quantityWarnings.value[cartItemKey(item)] || ''
 
-  onMounted(() => {
-    void refreshCartStockSnapshots(cartStore)
-  })
+  const syncing = ref(false)
+  const stockIssues = ref<Record<string, StockIssue>>({})
+  const changedPrices = ref<string[]>([])
+  const refresh = async () => {
+    if (syncing.value) return
+    syncing.value = true
+    const prices = new Map(cartItems.value.map(item => [cartItemKey(item), item.priceAmount]))
+    try {
+      stockIssues.value = await refreshCartStockSnapshots(cartStore)
+      changedPrices.value = cartItems.value.filter(item =>
+        amountToCents(prices.get(cartItemKey(item))) !== amountToCents(item.priceAmount)
+      ).map(cartItemKey)
+    } finally {
+      syncing.value = false
+    }
+  }
+  onMounted(refresh)
 
   return {
     // helpers / formatters
@@ -196,6 +153,7 @@ export function useCart() {
     totalCurrency,
     // state
     cartItems,
+    refresh, syncing, stockIssues, changedPrices,
     totalItems,
     totalAmount,
     // item display

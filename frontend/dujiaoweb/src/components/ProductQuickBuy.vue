@@ -38,13 +38,14 @@
       >
         <div
           role="dialog"
+          :aria-label="t('quickBuy.title')"
           aria-modal="true"
           class="
             w-full max-h-[85vh] flex flex-col
-            rounded-t-2xl md:rounded-2xl
-            bg-card/95 backdrop-blur-xl text-card-foreground border-t md:border
+            rounded-t-[12px]! rounded-b-none! md:rounded-b-[12px]!
+            bg-card text-card-foreground border-t md:border
             shadow-2xl
-            md:max-w-md md:max-h-[75vh]
+            md:max-w-[480px] md:max-h-[86dvh]
           "
           @click.stop
         >
@@ -54,20 +55,20 @@
           </div>
 
           <!-- Desktop header bar -->
-          <div class="hidden md:flex items-center justify-between px-5 pt-4 pb-0 shrink-0">
-            <h2 class="text-sm font-semibold text-foreground">{{ t('quickBuy.title') }}</h2>
-            <Button type="button" variant="ghost" size="icon" class="-mr-1 text-muted-foreground" @click="close">
+          <div class="hidden md:flex items-center justify-between px-[17px] pt-[17px] pb-0 shrink-0">
+            <h2 class="text-[17px] font-semibold text-foreground">{{ t('quickBuy.title') }}</h2>
+            <Button type="button" variant="ghost" size="icon" class="-mr-1 text-muted-foreground" :aria-label="t('common.cancel')" @click="close">
               <X />
             </Button>
           </div>
 
           <!-- Scrollable content area -->
-          <div class="overflow-y-auto overscroll-contain flex-1 px-4 md:px-5 md:pt-4">
+          <div class="overflow-y-auto overscroll-contain flex-1 px-[17px] pt-[17px]">
             <!-- Product header -->
             <div class="flex gap-3.5 mb-4">
               <!-- Image -->
               <div
-                class="w-[90px] h-[90px] md:w-[100px] md:h-[100px] rounded-xl md:rounded-2xl overflow-hidden shrink-0 border cursor-pointer"
+                class="w-[90px] h-[90px] md:size-20 rounded-[12px] overflow-hidden shrink-0 border cursor-pointer"
                 @click="goToDetail"
               >
                 <img
@@ -159,7 +160,7 @@
               </div>
 
               <!-- Mobile close -->
-              <Button type="button" variant="ghost" size="icon" class="md:hidden self-start -mr-1 text-muted-foreground" @click="close">
+              <Button type="button" variant="ghost" size="icon" class="md:hidden self-start -mr-1 text-muted-foreground" :aria-label="t('common.cancel')" @click="close">
                 <X />
               </Button>
             </div>
@@ -199,79 +200,11 @@
               </ul>
             </div>
 
-            <!-- SKU Selection -->
-            <div v-if="activeSkus.length > 1" class="mb-4">
-              <div class="mb-2 text-xs font-medium text-muted-foreground">
-                {{ t('quickBuy.selectSku') }}
-              </div>
-              <div class="flex flex-wrap gap-2">
-                <button
-                  v-for="sku in activeSkus"
-                  :key="sku.id"
-                  type="button"
-                  class="rounded-lg border px-3 py-1.5 text-[13px] transition-all"
-                  :class="[
-                    normalizeSkuId(sku.id) === selectedSkuId
-                      ? 'border-primary/45 bg-primary/10 ring-1 ring-primary/30 font-semibold'
-                      : 'bg-secondary text-secondary-foreground hover:bg-secondary/80 font-medium',
-                    isSkuPurchasable(sku) ? 'cursor-pointer' : 'cursor-not-allowed opacity-45 border-dashed',
-                  ]"
-                  :disabled="!isSkuPurchasable(sku)"
-                  @click="selectedSkuId = normalizeSkuId(sku.id)"
-                >
-                  <span>{{ skuDisplayText(sku) }}</span>
-                  <span
-                    v-if="!isSkuPurchasable(sku)"
-                    class="ml-1 text-[10px] opacity-70"
-                  >({{ t('productDetail.skuStockOut') }})</span>
-                </button>
-              </div>
-            </div>
-
-            <!-- Selected SKU stock info -->
-            <div v-if="selectedSku" class="mb-4 flex items-center gap-2 text-xs">
-              <span class="text-muted-foreground">{{ t('quickBuy.stock') }}:</span>
-              <span
-                class="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium"
-                :class="skuStockBadgeClass(selectedSku)"
-              >
-                <span
-                  class="w-1.5 h-1.5 rounded-full"
-                  :class="skuStockDotClass(selectedSku)"
-                />
-                {{ skuStockText(selectedSku) }}
-              </span>
-            </div>
-
-            <!-- Quantity -->
-            <div class="mb-4 flex items-center gap-3">
-              <span class="text-xs font-medium text-muted-foreground">{{ t('quickBuy.quantity') }}</span>
-              <div class="flex items-center rounded-lg border overflow-hidden">
-                <button
-                  type="button"
-                  class="w-9 h-9 flex items-center justify-center text-muted-foreground hover:bg-secondary transition-colors cursor-pointer disabled:cursor-not-allowed disabled:opacity-30"
-                  :disabled="quantity <= effectiveMin"
-                  @click="quantity = Math.max(effectiveMin, quantity - 1)"
-                >
-                  <Minus class="w-3.5 h-3.5" :stroke-width="2.5" />
-                </button>
-                <input
-                  type="text"
-                  inputmode="numeric"
-                  class="w-12 h-9 text-center text-sm font-semibold text-foreground border-x bg-transparent outline-none tabular-nums [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
-                  :value="quantity"
-                  @change="handleQuantityInput($event)"
-                  @keydown.enter.prevent="($event.target as HTMLInputElement)?.blur()"
-                />
-                <button
-                  type="button"
-                  class="w-9 h-9 flex items-center justify-center text-muted-foreground hover:bg-secondary transition-colors cursor-pointer disabled:cursor-not-allowed disabled:opacity-30"
-                  :disabled="effectiveLimit !== null && quantity >= effectiveLimit"
-                  @click="quantity = quantity + 1"
-                >
-                  <Plus class="w-3.5 h-3.5" :stroke-width="2.5" />
-                </button>
-              </div>
+            <SkuSelector v-if="activeSkus.length" v-model="selectedSkuId" class="mb-[17px]"
+              :skus="activeSkus" :available="isSkuPurchasable" :display="skuDisplayText" :stock="skuStockText" />
+            <div class="mb-[17px] flex flex-wrap items-center justify-between gap-2">
+              <span class="text-sm font-semibold">{{ t('productDetail.quantity') }}</span>
+              <QuantitySelector v-model="quantity" :min="effectiveMin" :max="effectiveLimit" />
             </div>
 
             <!-- Warning -->
@@ -284,10 +217,10 @@
           </div>
 
           <!-- Actions (sticky bottom) -->
-          <div class="shrink-0 px-4 md:px-5 pt-3 pb-3 md:pb-5 border-t theme-safe-bottom">
+          <div class="shrink-0 px-[17px] pt-3 pb-[17px] border-t theme-safe-bottom">
             <Button
               v-if="requiresLogin"
-              class="w-full py-3 h-auto min-h-[44px] rounded-xl text-sm font-semibold"
+              class="w-full px-2 py-2 h-auto min-h-[44px] whitespace-normal rounded-full text-sm font-semibold"
               @click="goLogin"
             >
               {{ t('quickBuy.loginToBuy') }}
@@ -295,7 +228,7 @@
             <div v-else-if="isSoldOut(product)" class="flex gap-3">
               <Button
                 variant="secondary"
-                class="flex-1 py-3 h-auto min-h-[44px] rounded-xl text-sm font-semibold"
+                class="flex-1 px-2 py-2 h-auto min-h-[44px] whitespace-normal rounded-full text-sm font-semibold"
                 @click="goToDetail"
               >
                 {{ t('quickBuy.viewDetail') }}
@@ -305,7 +238,7 @@
               <Button
                 variant="secondary"
                 :disabled="!canPurchase"
-                class="flex-1 py-3 h-auto min-h-[44px] rounded-xl text-sm font-semibold gap-1.5"
+                class="flex-1 px-2 py-2 h-auto min-h-[44px] whitespace-normal rounded-full text-sm font-semibold gap-1.5"
                 @click="handleAddToCart"
               >
                 <ShoppingCart class="w-4 h-4" />
@@ -313,7 +246,7 @@
               </Button>
               <Button
                 :disabled="!canPurchase"
-                class="flex-1 py-3 h-auto min-h-[44px] rounded-xl text-sm font-semibold"
+                class="flex-1 px-2 py-2 h-auto min-h-[44px] whitespace-normal rounded-full text-sm font-semibold bg-foreground text-background hover:bg-foreground/85"
                 @click="handleBuyNow"
               >
                 {{ t('quickBuy.buyNow') }}
@@ -329,6 +262,8 @@
 
 <script setup lang="ts">
 import { ref, computed, watch, onBeforeUnmount } from 'vue'
+import QuantitySelector from './product/QuantitySelector.vue'
+import SkuSelector from './product/SkuSelector.vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useAppStore } from '../stores/app'
@@ -341,7 +276,7 @@ import { normalizeSkuId, buildSkuDisplayText } from '../utils/sku'
 import { resolveSkuAvailableStock, resolveSkuStockDisplay, type PublicStockDisplay } from '../utils/publicStock'
 import { useLocalized, useProductLabels } from '../composables/useProduct'
 import { toast } from '../composables/useToast'
-import { X, Image as ImageIcon, Tag, Minus, Plus, ShoppingCart } from 'lucide-vue-next'
+import { X, Image as ImageIcon, Tag, ShoppingCart } from 'lucide-vue-next'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 
@@ -623,22 +558,6 @@ const formatSkuStockDisplay = (display: PublicStockDisplay) => {
   }
 }
 
-const skuStockBadgeClass = (sku: any) => {
-  const display = resolveSkuStockDisplay(props.product, sku)
-  if (display.kind === 'unlimited' || display.kind === 'hidden') return 'border-slate-200 text-slate-600 dark:border-slate-700 dark:text-slate-300'
-  if (display.kind === 'out') return 'border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-700 dark:bg-rose-950/30 dark:text-rose-300'
-  if (display.kind === 'low_stock' || (display.kind === 'range' && display.max <= 5)) return 'border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-700 dark:bg-amber-950/30 dark:text-amber-300'
-  return 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-300'
-}
-
-const skuStockDotClass = (sku: any) => {
-  const display = resolveSkuStockDisplay(props.product, sku)
-  if (display.kind === 'unlimited' || display.kind === 'hidden') return 'bg-slate-400 dark:bg-slate-500'
-  if (display.kind === 'out') return 'bg-rose-500 dark:bg-rose-400'
-  if (display.kind === 'low_stock' || (display.kind === 'range' && display.max <= 5)) return 'bg-amber-500 dark:bg-amber-400'
-  return 'bg-emerald-500 dark:bg-emerald-400'
-}
-
 const skuDisplayText = (sku: any) => buildSkuDisplayText({
   skuCode: sku?.sku_code,
   specValues: sku?.spec_values,
@@ -683,24 +602,6 @@ const selectedCartQuantity = () => {
   if (productId <= 0 || skuId <= 0) return 0
   const matched = cartStore.items.find((item) => item.productId === productId && normalizeSkuId(item.skuId) === skuId)
   return Number(matched?.quantity || 0)
-}
-
-const handleQuantityInput = (event: Event) => {
-  const input = event.target as HTMLInputElement
-  const parsed = Math.floor(Number(input.value))
-  const minimum = effectiveMin.value
-  if (!Number.isFinite(parsed) || parsed < minimum) {
-    quantity.value = minimum
-    input.value = String(minimum)
-    return
-  }
-  const limit = effectiveLimit.value
-  if (limit !== null && parsed > limit) {
-    quantity.value = limit
-    input.value = String(limit)
-    return
-  }
-  quantity.value = parsed
 }
 
 const close = () => {
@@ -783,7 +684,7 @@ const handleAddToCart = () => {
     paymentChannelIds: Array.isArray(props.product.payment_channel_ids) && props.product.payment_channel_ids.length > 0 ? props.product.payment_channel_ids : undefined,
     quantity: 1,
   }, quantity.value)
-  toast.success(t('toast.addedToCart'))
+  toast.success(t('toast.addedToCart'), { action: { label: t('trade.viewCart'), onClick: () => router.push('/cart') } })
   close()
 }
 

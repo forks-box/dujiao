@@ -1,7 +1,7 @@
 <template>
-  <div v-if="props.channels.length > 0" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+  <div v-if="props.channels.length > 0" class="grid grid-cols-1 gap-3 sm:grid-cols-2">
     <button v-for="channel in props.channels" :key="channel.id"
-      :disabled="isDisabled(channel)"
+      :disabled="isDisabled(channel)" type="button" :aria-pressed="props.modelValue === channel.id && !isDisabled(channel)"
       :title="isDisabled(channel) ? channelHint(channel) : ''"
       @click="handleSelect(channel)"
       class="text-left p-4 transition-colors disabled:cursor-not-allowed disabled:opacity-60"
@@ -48,14 +48,14 @@ const props = defineProps<{
   channels: any[]
   modelValue: number | null
   showBalanceOption: boolean
-  // 默认模板用：选中态为墨色描边而非主题色
+  // 默认模板以勾选图标标明当前渠道
   ink?: boolean
   isChannelDisabledForAmount?: (channel?: any) => boolean
   channelAmountLimitHint?: (channel?: any) => string
 }>()
 
 const channelClass = (selected: boolean) => {
-  if (props.ink) return ['rounded-2xl border-2', selected ? 'border-foreground bg-card' : 'border-transparent bg-secondary hover:border-foreground/40']
+  if (props.ink) return ['rounded-xl border', selected ? 'border-primary bg-primary/[.06] text-primary' : 'bg-card hover:border-primary/50']
   return ['border rounded-xl', selected ? 'border-primary/45 bg-primary/10' : 'bg-card hover:border-foreground/25']
 }
 

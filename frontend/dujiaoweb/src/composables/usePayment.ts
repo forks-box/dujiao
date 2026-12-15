@@ -337,10 +337,11 @@ export function usePayment() {
   })
 
   const orderExpired = computed(() => {
-    if (!order.value?.expires_at) return false
+    if (order.value?.status === 'expired') return true
+    if (order.value?.status !== 'pending_payment' || !order.value.expires_at) return false
     const ts = new Date(order.value.expires_at).getTime()
     if (Number.isNaN(ts)) return false
-    return ts <= appStore.getServerTime()
+    return ts <= now.value
   })
   const orderCanceled = computed(() => order.value?.status === 'canceled')
   const paymentAlert = computed<PageAlert | null>(() => {
@@ -619,7 +620,7 @@ export function usePayment() {
         orderPaymentChannels.value = []
         orderPaymentChannelsLoaded.value = false
         if (isGuest.value) {
-          guestAuthError.value = t('payment.guestAuthInvalid')
+          guestAuthError.value = err instanceof Error ? err.message : t('payment.guestAuthInvalid')
         }
       }
     } finally {
@@ -1223,7 +1224,10 @@ export function usePayment() {
       void redirectToWalletRecharge()
       return
     }
-    if (!orderNoQuery.value) return
+    if (!orderNoQuery.value) {
+      loading.value = false
+      return
+    }
     guestAuth.value = loadGuestOrderAuth()
     loadOrder()
     void loadWallet()
@@ -1335,11 +1339,9 @@ export function usePayment() {
       guestAuthError.value = t('payment.guestAuthRequired')
       return
     }
-    saveGuestOrderAuth({
-      email: guestAuth.value.email,
-      order_password: guestAuth.value.order_password,
-    })
+    loading.value = true
     await debouncedLoadOrder()
+    if (order.value) saveGuestOrderAuth(guestAuth.value)
   }
 
   const handleRefresh = async () => {
@@ -1368,6 +1370,9 @@ export function usePayment() {
     walletBalance,
     useBalance,
     // routing / flags
+    isGuest,
+    orderNoQuery,
+    redirecting,
     backLink,
     showGuestAuthForm,
     walletOnlyPayment,

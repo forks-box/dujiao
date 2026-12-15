@@ -40,14 +40,15 @@
       <div id="market-search" class="hidden min-w-0 flex-1 empty:hidden lg:flex lg:justify-center"></div>
 
       <div class="ml-auto flex shrink-0 items-center gap-1 xl:gap-1.5">
-        <router-link :to="userAuthStore.isAuthenticated ? '/me/orders' : '/guest/orders'"
+        <router-link :class="{ 'bg-primary/10 text-primary': ['guest-orders', 'guest-order-detail', 'personal-center-orders', 'order-detail'].includes(String(route.name)) }"
+          :to="userAuthStore.isAuthenticated ? '/me/orders' : '/guest/orders'"
           class="flex min-h-10 items-center gap-1.5 rounded-full px-2.5 text-sm font-medium text-ink-secondary transition-colors hover:bg-card/60 hover:text-foreground lg:mr-0.5 lg:px-3">
           <ClipboardList class="hidden size-4 lg:block" aria-hidden="true" />
           {{ userAuthStore.isAuthenticated ? t('personalCenter.tabs.orders') : t('navbar.guestOrders') }}
         </router-link>
 
-        <Button v-if="desktop" as-child variant="ghost" size="icon" class="relative size-9 rounded-full border border-foreground/10 bg-card/60 hover:bg-card [&_svg]:size-[18px]">
-          <router-link to="/cart" :title="t('navbar.cart')">
+        <Button v-if="desktop || ['cart', 'checkout', 'payment', 'product-detail'].includes(String(route.name))" as-child variant="ghost" size="icon" class="relative size-9 rounded-full border border-foreground/10 bg-card/60 hover:bg-card [&_svg]:size-[18px]">
+          <router-link to="/cart" active-class="!border-primary/40 !bg-primary/10 !text-primary" :title="t('navbar.cart')">
             <ShoppingBag aria-hidden="true" />
             <span class="sr-only">{{ t('navbar.cart') }}</span>
             <span v-if="cartCount > 0" class="absolute -right-0.5 -top-0.5 min-w-4 rounded-full bg-emerald-400 px-1 text-[10px] font-bold leading-4 text-[#041d15]"

@@ -1,6 +1,6 @@
 <template>
   <div
-    class="text-center theme-slide-up rounded-[22px] border border-dashed [.market-store_&]:border-foreground/15 [.market-store_&]:bg-card/60"
+    class="text-center theme-slide-up rounded-[var(--trade-radius,22px)] border border-dashed [.market-store_&]:border-foreground/15 [.market-store_&]:bg-card/60"
     :class="[
       sizeClass,
     ]"

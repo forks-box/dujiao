@@ -1,5 +1,6 @@
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { toast } from './useToast'
 import { useI18n } from 'vue-i18n'
 import { guestOrderAPI } from '../api'
 import { debounceAsync } from '../utils/debounce'
@@ -41,7 +42,9 @@ export function useGuestOrderDetail() {
       a.download = `fulfillment-${orderNo}.txt`
       a.click()
       URL.revokeObjectURL(url)
-    } catch {} finally {
+    } catch {
+      toast.error(t('trade.downloadFailed'))
+    } finally {
       fulfillmentDownloading.value = false
     }
   }
@@ -71,10 +74,11 @@ export function useGuestOrderDetail() {
         order_password: auth.value.order_password,
       })
       order.value = response.data.data
+      if (order.value) persistAuth()
       authError.value = ''
     } catch (error) {
       order.value = null
-      authError.value = t('guestOrderDetail.authInvalid')
+      authError.value = error instanceof Error ? error.message : t('guestOrderDetail.authInvalid')
     } finally {
       loading.value = false
     }
@@ -95,7 +99,6 @@ export function useGuestOrderDetail() {
       authError.value = t('guestOrderDetail.authRequired')
       return
     }
-    persistAuth()
     loading.value = true
     await debouncedLoadOrder()
   }
