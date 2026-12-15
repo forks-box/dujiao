@@ -112,8 +112,9 @@ const router = createRouter({
             }
             return savedPosition
         }
-        // 列表页内翻页/搜索只改 query，滚动由 useProductList 决定（首页要停在商品区而不是横幅）
-        if (isListRoute && to.path === from.path) {
+        // 在同一商品列表里切分类也会改变路径，保留当前滚动位置。
+        const sameCatalog = isListRoute && to.matched[0]?.components?.default === from.matched[0]?.components?.default
+        if (sameCatalog && !to.hash) {
             return false
         }
         if (to.hash) {

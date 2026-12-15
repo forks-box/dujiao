@@ -24,7 +24,7 @@
         </div>
       </Teleport>
 
-      <div class="mb-3.5 flex items-start justify-between gap-4 sm:mb-4">
+      <div class="mb-3.5 flex items-start justify-between gap-2 sm:mb-4 sm:gap-4">
         <div class="min-w-0 flex-1">
           <MarketCategories
             v-if="!hasDirectory"
@@ -34,7 +34,11 @@
             :expanded="expandedParentIds"
             @select="onSelectCategory"
             @toggle="toggleParentCategory"
-          />
+          >
+            <span class="shrink-0 text-xs tabular-nums text-muted-foreground lg:order-last lg:ml-auto" :class="{ invisible: loadFailed }" aria-live="polite">
+              {{ t('market.count', { count: total }) }}
+            </span>
+          </MarketCategories>
           <div v-else class="flex min-h-9 flex-wrap items-center gap-2.5">
             <button
               type="button"
@@ -49,25 +53,20 @@
             <h2 class="min-w-0 truncate text-base font-bold tracking-tight sm:text-xl">
               {{ selectedName || t('products.allCategories') }}
             </h2>
-            <span v-if="!loading" class="rounded-full bg-secondary px-2.5 py-0.5 text-xs font-semibold tabular-nums text-muted-foreground" aria-live="polite">
+            <span v-if="!loadFailed" class="rounded-full bg-secondary px-2.5 py-0.5 text-xs font-semibold tabular-nums text-muted-foreground" aria-live="polite">
               {{ total }}
             </span>
           </div>
         </div>
 
-        <div class="flex shrink-0 items-center gap-2.5 pt-0.5">
-          <span v-if="!hasDirectory && !loading" class="hidden shrink-0 text-xs tabular-nums text-muted-foreground md:inline" aria-live="polite">
-            {{ t('market.count', { count: total }) }}
-          </span>
-          <label v-if="!isList && products.length > 1" class="sort-pill">
-            <select v-model="sort" :aria-label="t('market.sort')">
-              <option value="default">{{ t('market.defaultOrder') }}</option>
-              <option value="asc">{{ t('market.lowFirst') }}</option>
-              <option value="desc">{{ t('market.highFirst') }}</option>
-            </select>
-            <ArrowUpDown class="pointer-events-none absolute right-3 size-3.5" aria-hidden="true" />
-          </label>
-        </div>
+        <label v-if="!isList" class="sort-pill">
+          <select v-model="sort" :aria-label="t('market.sort')" :disabled="loadFailed || products.length < 2">
+            <option value="default">{{ t('market.defaultOrder') }}</option>
+            <option value="asc">{{ t('market.lowFirst') }}</option>
+            <option value="desc">{{ t('market.highFirst') }}</option>
+          </select>
+          <ArrowUpDown class="pointer-events-none absolute right-3 size-3.5" aria-hidden="true" />
+        </label>
       </div>
 
       <div v-if="hasDirectory && directoryMobileOpen" class="theme-float mb-4 rounded-[20px] bg-card p-3 md:hidden">
@@ -93,8 +92,8 @@
           @select="onSelectCategory"
           @toggle="toggleParentCategory"
         />
-        <div class="results">
-          <div v-if="loading" :class="isList ? 'theme-float rounded-[22px] bg-card p-2 md:p-3' : gridClass" aria-hidden="true">
+        <div class="results" :aria-busy="loading" :inert="loading">
+          <div v-if="loading && !products.length" :class="isList ? 'theme-float rounded-[22px] bg-card p-2 md:p-3' : 'product-grid'" aria-hidden="true">
             <template v-if="isList">
               <div v-for="i in 8" :key="i" class="flex items-center gap-3 px-2 py-2 md:px-3">
                 <div class="h-12 w-12 shrink-0 rounded-xl theme-skeleton"></div>
@@ -114,6 +113,9 @@
               </div>
             </div>
           </div>
+
+          <EmptyState v-else-if="loadFailed" icon="alert" :title="t('common.api.requestFailed')"
+            :action-label="t('errorBoundary.retry')" @action="loadProducts" />
 
           <template v-else-if="products.length > 0">
             <!-- 列表模式：每个分类是一张价目表，表头一行、商品一行一条 -->
@@ -153,7 +155,7 @@
               </section>
             </template>
 
-            <div v-else :class="gridClass">
+            <div v-else class="product-grid">
               <ProductCard v-for="product in displayed" :key="product.id" :product="product"
                 @click="goToProduct" @quick-buy="openQuickBuy" />
             </div>
@@ -234,6 +236,8 @@ const { getLocalizedText } = useLocalized()
 
 const {
   loading,
+  loadFailed,
+  loadProducts,
   products,
   selectedCategory,
   searchQuery,
@@ -253,6 +257,7 @@ const {
 } = useProductList({
   pageSize: 24,
   homeRouteName: props.homeRouteName,
+  categoryQueryKey: props.homeRouteName === 'home' && props.layout === 'grid' ? 'category' : undefined,
   // 首页商品区上面还有横幅，翻页后回到商品区顶部（留出固定导航栏的高度），而不是整页顶部
   getScrollTop: () => Math.max(0, (rootRef.value?.getBoundingClientRect().top ?? 0) + window.scrollY - 96),
 })
@@ -271,12 +276,6 @@ const onSelectCategory = (id: number | null) => {
 
 const isList = computed(() => props.layout === 'list')
 const hasDirectory = computed(() => categoryGroups.value.length >= 5)
-const gridClass = computed(() => ['product-grid', {
-  'wide-grid': !hasDirectory.value && products.value.length >= 5,
-  'compact-grid': !hasDirectory.value && products.value.length >= 4,
-  'three-products': !hasDirectory.value && products.value.length === 3,
-  'two-products': products.value.length === 2,
-}])
 const sort = ref<'default' | 'asc' | 'desc'>('default')
 const getPrice = useMarketPrice()
 const displayed = computed(() => {
@@ -313,6 +312,10 @@ onUnmounted(cleanup)
 .catalog-search::-webkit-search-cancel-button { display: none; }
 .shelf { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; gap: 20px; }
 .results { min-width: 0; }
+.results[aria-busy=true] > *:not([aria-hidden]) {
+  opacity: .55;
+  transition: opacity .15s .12s;
+}
 .sort-pill {
   position: relative;
   display: inline-flex;
@@ -325,7 +328,9 @@ onUnmounted(cleanup)
   color: var(--ui-text-secondary);
   transition: border-color var(--ui-duration-fast), color var(--ui-duration-fast);
 }
-.sort-pill:hover {
+.sort-pill:has(select:disabled) { opacity: .6; }
+.sort-pill select:disabled { cursor: default; }
+.sort-pill:hover:has(select:enabled) {
   border-color: var(--ui-border-strong);
   color: var(--ui-text-primary);
 }
@@ -340,32 +345,23 @@ onUnmounted(cleanup)
   color: inherit;
 }
 .sort-pill option { background-color: var(--ui-bg-elevated); color: var(--ui-text-primary); }
-.product-grid { display: grid; gap: clamp(12px, 1.6vw, 22px); grid-template-columns: repeat(3, minmax(0, 1fr)); }
+/* 同一宽度下筛选只改变商品内容，末行不足时保留空列。 */
+.product-grid { display: grid; gap: clamp(12px, 1.6vw, 22px); grid-template-columns: repeat(2, minmax(0, 1fr)); }
 @media (min-width: 641px) {
-  .two-products { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .product-grid > .pcard:only-child { grid-column: 1 / -1; flex-direction: row; }
-  .product-grid > .pcard:only-child :deep(.cover) { width: 42%; min-height: 192px; }
+  .shelf:not(.with-directory) .product-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 @media (min-width: 768px) {
   .with-directory { grid-template-columns: clamp(178px, 18vw, 232px) minmax(0, 1fr); }
 }
 @media (min-width: 960px) {
-  .shelf:not(.with-directory) .two-products > :deep(.pcard) { flex-direction: row; min-height: 180px; }
-  .shelf:not(.with-directory) .two-products :deep(.cover) { width: 42%; aspect-ratio: auto; }
-  .three-products { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .compact-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .product-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .shelf:not(.with-directory) .product-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 @media (min-width: 1536px) {
-  .with-directory .product-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .wide-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-}
-@media (max-width: 959px) {
-  .with-directory .product-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .product-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .shelf:not(.with-directory) .product-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 }
 @media (max-width: 640px) {
   .sort-pill select { width: 2.375rem; padding: 0; color: transparent; }
-  .product-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .product-grid > :last-child:nth-child(odd) { grid-column: 1 / -1; flex-direction: row; }
-  .product-grid > :last-child:nth-child(odd) :deep(.cover) { width: 36%; aspect-ratio: auto; min-height: 120px; }
 }
 </style>

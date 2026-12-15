@@ -1,4 +1,4 @@
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { productAPI, categoryAPI } from '../api'
 import { buildCategoryGroups, createCategoryMap, normalizeCategoryParentId, type PublicCategory } from '../utils/category'
@@ -11,6 +11,8 @@ export interface UseProductListOptions {
   /** 翻页后滚动到的纵向位置，默认回到页面顶部 */
   getScrollTop?: () => number
   categoryRouteName?: string
+  /** 首页内筛选时用查询参数保留分类，避免切换到独立商品页。 */
+  categoryQueryKey?: string
 }
 
 export function useProductList(options: UseProductListOptions = {}) {
@@ -19,12 +21,14 @@ export function useProductList(options: UseProductListOptions = {}) {
     homeRouteName = 'home',
     getScrollTop = () => 0,
     categoryRouteName = 'category-products',
+    categoryQueryKey,
   } = options
 
   const router = useRouter()
   const route = useRoute()
 
   const loading = ref(true)
+  const loadFailed = ref(false)
   const products = ref<any[]>([])
   const categories = ref<PublicCategory[]>([])
   const selectedCategory = ref<number | null>(null)
@@ -39,6 +43,7 @@ export function useProductList(options: UseProductListOptions = {}) {
   const categoryMap = computed(() => createCategoryMap(categories.value))
 
   let initializing = true
+  let latestRequest = 0
   // 记录最近一次真正用于请求的页码/关键词，URL 监听据此判断是否需要重新加载。
   // 不能用 currentPage / searchQuery 比对：它们可能已被 changePage、清空搜索等提前改写过。
   let appliedPage = 1
@@ -96,6 +101,11 @@ export function useProductList(options: UseProductListOptions = {}) {
    */
   const buildQuery = (): Record<string, string> => {
     const query: Record<string, string> = { ...route.query as Record<string, string> }
+    if (categoryQueryKey) {
+      const slug = selectedCategory.value && categoryMap.value.get(selectedCategory.value)?.slug
+      if (slug) query[categoryQueryKey] = slug
+      else delete query[categoryQueryKey]
+    }
     if (currentPage.value > 1) {
       query.page = String(currentPage.value)
     } else {
@@ -124,7 +134,9 @@ export function useProductList(options: UseProductListOptions = {}) {
   }
 
   const loadProducts = async () => {
+    const request = ++latestRequest
     loading.value = true
+    loadFailed.value = false
     resetListScrollSignal()
     const page = currentPage.value
     const keyword = searchQuery.value.trim()
@@ -142,6 +154,7 @@ export function useProductList(options: UseProductListOptions = {}) {
         params.search = keyword
       }
       const response = await productAPI.list(params)
+      if (request !== latestRequest) return
       products.value = response.data.data || []
       if (response.data.pagination) {
         totalPages.value = response.data.pagination.total_page || 0
@@ -157,10 +170,14 @@ export function useProductList(options: UseProductListOptions = {}) {
         return
       }
     } catch (error) {
+      if (request !== latestRequest) return
+      loadFailed.value = true
       console.error('Failed to load products:', error)
     } finally {
-      loading.value = false
-      resolveListScrollSignal()
+      if (request === latestRequest) {
+        loading.value = false
+        resolveListScrollSignal()
+      }
     }
   }
 
@@ -200,25 +217,15 @@ export function useProductList(options: UseProductListOptions = {}) {
     }
   }
 
+  const categorySlug = computed(() => categoryQueryKey
+    ? route.query[categoryQueryKey]
+    : route.name === categoryRouteName ? route.params.slug : undefined)
+
   const syncSelectedCategoryFromRoute = () => {
-    if (route.name !== categoryRouteName) {
-      if (selectedCategory.value !== null) {
-        selectedCategory.value = null
-      }
-      return false
-    }
-
-    const slugParam = route.params.slug as string | undefined
-    if (!slugParam || categories.value.length === 0) return false
-
-    const matched = categories.value.find((category) => category.slug === slugParam)
-    if (!matched) return false
-
-    if (selectedCategory.value !== matched.id) {
-      selectedCategory.value = matched.id
-    }
-
-    return true
+    const slug = categorySlug.value
+    const matched = slug && categories.value.find((category) => category.slug === slug)
+    selectedCategory.value = matched ? matched.id : null
+    return !!matched
   }
 
   /** 从 URL query.page 读取页码，非法值回落到 1 */
@@ -232,9 +239,12 @@ export function useProductList(options: UseProductListOptions = {}) {
     if (initializing) return
     currentPage.value = 1
     syncExpandedCategoryState()
-    debouncedLoadProducts()
+    debouncedLoadProducts.cancel()
+    void loadProducts()
 
-    if (selectedCategory.value) {
+    if (categoryQueryKey) {
+      syncQuery()
+    } else if (selectedCategory.value) {
       const matched = categories.value.find((category) => category.id === selectedCategory.value)
       if (matched?.slug && route.params.slug !== matched.slug) {
         // 切分类时保留关键词、丢掉页码，让 URL 简洁
@@ -264,7 +274,7 @@ export function useProductList(options: UseProductListOptions = {}) {
   })
 
   watch(
-    () => route.params.slug,
+    categorySlug,
     () => {
       if (initializing) return
       if (categories.value.length === 0) return
@@ -306,8 +316,10 @@ export function useProductList(options: UseProductListOptions = {}) {
       searchQuery.value = keyword
     }
     currentPage.value = readPageFromQuery()
-    await loadProducts()
+    // 等初始路由状态同步完成，首次请求期间也能响应新的分类选择。
+    await nextTick()
     initializing = false
+    await loadProducts()
   }
 
   const cleanup = () => {
@@ -316,6 +328,7 @@ export function useProductList(options: UseProductListOptions = {}) {
 
   return {
     loading,
+    loadFailed,
     products,
     categories,
     selectedCategory,

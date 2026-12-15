@@ -21,6 +21,7 @@ const { getLocalizedText: label } = useLocalized()
 const active = computed(() => props.groups.find(group =>
   group.id === props.selected || group.children.some(child => child.id === props.selected),
 ))
+const hasSubcategories = computed(() => props.groups.some(group => group.children.length))
 const children = computed(() => props.groups.length === 1 ? props.groups[0]?.children : active.value?.children)
 function pick(id: number | null) {
   emit('select', id)
@@ -57,8 +58,9 @@ function pick(id: number | null) {
     </div>
   </nav>
 
-  <nav v-else class="horizontal" :aria-label="t('market.category')">
-    <div v-if="groups.length > 1" class="pills">
+  <nav v-else class="flex justify-between gap-x-4 gap-y-2"
+    :class="hasSubcategories ? 'flex-col lg:flex-row lg:items-center' : 'items-center'" :aria-label="t('market.category')">
+    <div v-if="groups.length > 1" class="pills" :class="hasSubcategories && 'lg:max-w-[60%] lg:shrink-0'">
       <button type="button" class="pill" :aria-pressed="selected === null" @click="pick(null)">
         {{ t('products.allCategories') }}
       </button>
@@ -71,25 +73,28 @@ function pick(id: number | null) {
     <h2 v-else class="min-h-9.5 content-center px-1.5 text-base font-bold tracking-tight sm:text-lg">
       {{ label(groups[0]?.name) || t('products.allCategories') }}
     </h2>
-    <div v-if="children?.length" class="subtabs">
-      <button type="button" :aria-pressed="!selected || selected === active?.id"
-        @click="pick(groups.length === 1 ? null : active?.id ?? null)">
-        {{ groups.length === 1 ? t('products.allCategories') : t('market.allIn', { name: label(active?.name) }) }}
-      </button>
-      <button v-for="child in children" :key="child.id" type="button"
-        :aria-pressed="selected === child.id" @click="pick(child.id)">{{ label(child.name) }}</button>
+    <div v-if="hasSubcategories" class="flex min-h-[30px] min-w-0 items-center gap-3 lg:flex-1">
+      <slot />
+      <div v-if="children?.length" :key="active?.id" class="subtabs">
+        <button type="button" :aria-pressed="!selected || selected === active?.id"
+          @click="pick(groups.length === 1 ? null : active?.id ?? null)">
+          {{ groups.length === 1 ? t('products.allCategories') : t('market.allIn', { name: label(active?.name) }) }}
+        </button>
+        <button v-for="child in children" :key="child.id" type="button"
+          :aria-pressed="selected === child.id" @click="pick(child.id)">{{ label(child.name) }}</button>
+      </div>
     </div>
     <button v-else-if="groups.length === 1 && selected" type="button" class="mt-1 px-1.5 text-xs font-medium text-[var(--market-green)]" @click="pick(null)">
       {{ t('products.allCategories') }}
     </button>
+    <div v-else class="hidden shrink-0 md:flex"><slot /></div>
   </nav>
 </template>
 
 <style scoped>
 nav, button, span { min-width: 0; overflow-wrap: anywhere; }
 button { transition: color .15s, background-color .15s, border-color .15s; text-align: start; }
-.horizontal { min-width: 0; }
-.pills { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.pills { display: flex; min-width: 0; align-items: center; flex-wrap: wrap; gap: 6px; }
 .pill {
   display: inline-flex;
   align-items: center;
@@ -98,7 +103,7 @@ button { transition: color .15s, background-color .15s, border-color .15s; text-
   padding: 6px 15px;
   border-radius: 9999px;
   font-size: 13.5px;
-  font-weight: 500;
+  font-weight: 600;
   color: var(--ui-text-muted);
   background: var(--ui-bg-elevated);
   border: 1px solid color-mix(in srgb, var(--ui-border) 75%, transparent);
@@ -112,7 +117,6 @@ button { transition: color .15s, background-color .15s, border-color .15s; text-
   background: var(--ui-text-primary);
   border-color: var(--ui-text-primary);
   color: var(--ui-bg-page);
-  font-weight: 600;
 }
 .dark .pill[aria-pressed=true] {
   background: var(--market-green);
@@ -122,13 +126,14 @@ button { transition: color .15s, background-color .15s, border-color .15s; text-
 .subtabs {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
   gap: 6px;
-  margin-top: 10px;
+  overflow-x: auto;
+  scrollbar-width: none;
 }
 .subtabs button {
+  flex-shrink: 0;
   font-size: 12.5px;
-  font-weight: 500;
+  font-weight: 600;
   min-height: 30px;
   padding: 4px 12px;
   border-radius: 9999px;
@@ -139,7 +144,9 @@ button { transition: color .15s, background-color .15s, border-color .15s; text-
 .subtabs button[aria-pressed=true] {
   background: var(--market-tint);
   color: var(--market-green);
-  font-weight: 600;
+}
+@media (min-width: 1024px) {
+  .subtabs { border-left: 1px solid var(--ui-border); padding-left: 16px; }
 }
 .directory {
   position: sticky;
@@ -163,12 +170,14 @@ button { transition: color .15s, background-color .15s, border-color .15s; text-
 @media (max-width: 767px) {
   .pills {
     flex-wrap: nowrap;
+    gap: 4px;
     overflow-x: auto;
     scrollbar-width: none;
     padding-bottom: 2px;
   }
   .pills::-webkit-scrollbar { display: none; }
-  .pill { flex-shrink: 0; }
+  .pill { flex-shrink: 0; padding-inline: clamp(6px, 8vw - 1.5rem, 15px); font-size: 12.5px; }
+  .subtabs button { padding-inline: 9px; }
   .entry, .toggle, .subtree button { min-height: 44px; }
 }
 </style>

@@ -57,6 +57,7 @@ const navItems = computed(() => {
 })
 
 const isActive = (path: string) => {
+  if (route.name === 'category-products') return path === (isListMode.value ? '/' : '/products')
   if (path === '/') return route.path === '/'
   return route.path.startsWith(path)
 }

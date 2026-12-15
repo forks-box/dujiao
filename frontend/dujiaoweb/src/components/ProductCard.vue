@@ -121,7 +121,7 @@
           class="max-w-full truncate rounded bg-secondary px-1.5 leading-5">{{ tag }}</span>
         <span v-if="product.stock_status === 'low_stock'" class="font-medium text-warning">{{ getStockStatusLabel(product) }}</span>
       </div>
-      <div class="offer mt-auto flex flex-wrap items-end justify-between gap-2 pt-3">
+      <div class="offer @container mt-auto flex items-end justify-between gap-2 pt-3">
         <div class="min-w-0 max-w-full tabular-nums">
           <span v-if="price.discounted" class="theme-price-original block text-xs"
             :aria-label="t('products.originalPriceAria', { price: formatPrice(product.price_amount, siteCurrency) })">
@@ -132,9 +132,10 @@
             <span v-if="siteCurrency" class="text-[11px] font-medium text-muted-foreground">{{ siteCurrency }}</span>
           </span>
         </div>
-        <button type="button" class="pcard-cart min-h-8 rounded-full bg-secondary px-3 text-[13px] font-medium transition-colors hover:bg-foreground hover:text-background disabled:pointer-events-none sm:px-4"
+        <button type="button" class="pcard-cart inline-flex min-h-8 min-w-8 shrink-0 items-center justify-center rounded-full bg-secondary text-[13px] font-medium transition-colors hover:bg-foreground hover:text-background disabled:pointer-events-none @min-[165px]:px-3 @min-[200px]:px-4"
           :aria-label="t('products.quickBuyAria')" :disabled="soldOut" @click.stop="$emit('quickBuy', product)" @keydown.enter.stop>
-          {{ soldOut ? t('quickBuy.soldOut') : t('market.shop') }}
+          <ShoppingCart v-if="!soldOut" class="size-4 @min-[165px]:hidden" aria-hidden="true" />
+          <span :class="!soldOut && '@max-[165px]:hidden'">{{ soldOut ? t('quickBuy.soldOut') : t('market.shop') }}</span>
         </button>
       </div>
     </div>
@@ -271,12 +272,6 @@ const handleImageError = () => {
   box-shadow: inset 0 0 0 1px #87dec32b;
 }
 
-@media (min-width: 641px) {
-  .pcard:only-child .caption { justify-content: center; padding: clamp(20px, 3vw, 44px); }
-  .pcard:only-child h3 { font-size: clamp(20px, 2.3vw, 30px); }
-  .pcard:only-child .offer { margin-top: 16px; align-items: center; justify-content: flex-start; gap: 20px; }
-  .pcard:only-child .pcard-cart { min-height: 38px; padding-inline: 24px; background: var(--ui-text-primary); color: var(--ui-bg-page); }
-}
 .cover-image { transition: transform 300ms var(--ui-ease-out); }
 .pcard-tile {
   box-shadow: 0 10px 20px -10px rgba(0, 0, 0, 0.4);
