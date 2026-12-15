@@ -2,12 +2,12 @@
   <div ref="rootRef">
     <div class="market-width">
       <Teleport to="#market-search" :disabled="!desktop">
-        <div class="relative mb-4 min-w-0 lg:mb-0">
+        <div class="relative mb-4 w-full min-w-0 lg:mb-0 lg:max-w-md xl:max-w-xl 2xl:max-w-2xl">
           <Search class="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
           <input
             v-model="searchQuery"
             type="search"
-            class="catalog-search h-10 w-full rounded-full bg-secondary pl-10 pr-10 text-base lg:text-sm text-foreground transition-shadow placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/30"
+            class="catalog-search h-10 w-full rounded-full border border-border/75 bg-card pl-10 pr-10 text-base text-foreground shadow-2xs transition-[background-color,border-color,box-shadow] placeholder:text-muted-foreground focus:border-primary/40 focus:outline-none focus:ring-2 focus:ring-primary/20 lg:h-9 lg:border-foreground/15 lg:bg-card/70 lg:text-sm lg:shadow-none lg:focus:bg-card"
             :placeholder="t('products.searchBoxPlaceholder')"
             :aria-label="t('products.searchPlaceholder')"
             @keydown.enter="onSearch"
@@ -23,25 +23,76 @@
           </button>
         </div>
       </Teleport>
-      <div class="shelf" :class="{ 'with-directory': hasDirectory }">
-        <MarketCategories :directory="hasDirectory" :groups="categoryGroups" :selected="selectedCategory" :expanded="expandedParentIds"
-          @select="selectCategory" @toggle="toggleParentCategory" />
-        <div class="catalog-tools">
-          <h2 v-if="hasDirectory" class="min-w-0 truncate text-base font-semibold sm:text-xl">
-            {{ selectedName || t('products.allCategories') }}
-          </h2>
-          <span v-if="!loading" class="hidden shrink-0 text-xs text-muted-foreground md:inline" aria-live="polite">
+
+      <div class="mb-3.5 flex items-start justify-between gap-4 sm:mb-4">
+        <div class="min-w-0 flex-1">
+          <MarketCategories
+            v-if="!hasDirectory"
+            :directory="false"
+            :groups="categoryGroups"
+            :selected="selectedCategory"
+            :expanded="expandedParentIds"
+            @select="onSelectCategory"
+            @toggle="toggleParentCategory"
+          />
+          <div v-else class="flex min-h-9 flex-wrap items-center gap-2.5">
+            <button
+              type="button"
+              class="inline-flex h-9 items-center gap-1.5 rounded-full border border-border/75 bg-card px-3.5 text-[13px] font-semibold text-foreground shadow-2xs transition-colors hover:border-border-strong md:hidden"
+              :aria-expanded="directoryMobileOpen"
+              @click="directoryMobileOpen = !directoryMobileOpen"
+            >
+              <ListTree class="size-4" aria-hidden="true" />
+              <span>{{ t('market.category') }}</span>
+              <ChevronDown class="size-3.5 transition-transform duration-200" :class="directoryMobileOpen && 'rotate-180'" />
+            </button>
+            <h2 class="min-w-0 truncate text-base font-bold tracking-tight sm:text-xl">
+              {{ selectedName || t('products.allCategories') }}
+            </h2>
+            <span v-if="!loading" class="rounded-full bg-secondary px-2.5 py-0.5 text-xs font-semibold tabular-nums text-muted-foreground" aria-live="polite">
+              {{ total }}
+            </span>
+          </div>
+        </div>
+
+        <div class="flex shrink-0 items-center gap-2.5 pt-0.5">
+          <span v-if="!hasDirectory && !loading" class="hidden shrink-0 text-xs tabular-nums text-muted-foreground md:inline" aria-live="polite">
             {{ t('market.count', { count: total }) }}
           </span>
-          <label v-if="!isList && products.length > 1" class="sort">
+          <label v-if="!isList && products.length > 1" class="sort-pill">
             <select v-model="sort" :aria-label="t('market.sort')">
               <option value="default">{{ t('market.defaultOrder') }}</option>
               <option value="asc">{{ t('market.lowFirst') }}</option>
               <option value="desc">{{ t('market.highFirst') }}</option>
             </select>
-            <ArrowUpDown class="pointer-events-none absolute right-2 size-4" />
+            <ArrowUpDown class="pointer-events-none absolute right-3 size-3.5" aria-hidden="true" />
           </label>
         </div>
+      </div>
+
+      <div v-if="hasDirectory && directoryMobileOpen" class="theme-float mb-4 rounded-[20px] bg-card p-3 md:hidden">
+        <MarketCategories
+          directory
+          inline-mobile
+          :groups="categoryGroups"
+          :selected="selectedCategory"
+          :expanded="expandedParentIds"
+          @select="onSelectCategory"
+          @toggle="toggleParentCategory"
+        />
+      </div>
+
+      <div class="shelf" :class="{ 'with-directory': hasDirectory }">
+        <MarketCategories
+          v-if="hasDirectory"
+          class="hidden md:block"
+          directory
+          :groups="categoryGroups"
+          :selected="selectedCategory"
+          :expanded="expandedParentIds"
+          @select="onSelectCategory"
+          @toggle="toggleParentCategory"
+        />
         <div class="results">
           <div v-if="loading" :class="isList ? 'theme-float rounded-[22px] bg-card p-2 md:p-3' : gridClass" aria-hidden="true">
             <template v-if="isList">
@@ -150,7 +201,7 @@ import MarketCategories from './market/MarketCategories.vue'
 import { useMarketPrice } from '../composables/useMarketPrice'
 import { amountToCents } from '../utils/money'
 import { useI18n } from 'vue-i18n'
-import { ArrowUpDown, ChevronRight, Search, X } from 'lucide-vue-next'
+import { ArrowUpDown, ChevronDown, ChevronRight, ListTree, Search, X } from 'lucide-vue-next'
 import { getImageUrl } from '../utils/image'
 import { useLocalized } from '../composables/useProduct'
 import { useProductList } from '../composables/useProductList'
@@ -209,10 +260,21 @@ const {
 const groups = useProductListGroups(products, categoryMap)
 
 const desktop = useMediaQuery('(min-width: 1024px)')
+const directoryMobileOpen = ref(false)
+const onSelectCategory = (id: number | null) => {
+  selectCategory(id)
+  const hasChildren = id !== null && categoryGroups.value.some(group => group.id === id && group.children.length > 0)
+  if (!hasChildren) {
+    directoryMobileOpen.value = false
+  }
+}
+
 const isList = computed(() => props.layout === 'list')
 const hasDirectory = computed(() => categoryGroups.value.length >= 5)
 const gridClass = computed(() => ['product-grid', {
-  'compact-grid': !hasDirectory.value && ([4, 7, 8].includes(products.value.length) || products.value.length > 9),
+  'wide-grid': !hasDirectory.value && products.value.length >= 5,
+  'compact-grid': !hasDirectory.value && products.value.length >= 4,
+  'three-products': !hasDirectory.value && products.value.length === 3,
   'two-products': products.value.length === 2,
 }])
 const sort = ref<'default' | 'asc' | 'desc'>('default')
@@ -249,15 +311,35 @@ onUnmounted(cleanup)
 
 <style scoped>
 .catalog-search::-webkit-search-cancel-button { display: none; }
-.shelf { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 19px 1.5rem; }
-.results { min-width: 0; grid-column: 1 / -1; }
-.catalog-tools { display: flex; align-items: center; min-height: 42px; gap: 12px; min-width: 0; }
-.sort { position: relative; margin-left: auto; display: flex; align-items: center; color: var(--ui-text-muted); }
-.sort select {
-  appearance: none; cursor: pointer; min-height: 40px; padding: 0 33px 0 4px; font-size: 13px;
-  text-align: right; background: transparent; color: inherit;
+.shelf { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; gap: 20px; }
+.results { min-width: 0; }
+.sort-pill {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  border-radius: 9999px;
+  background: var(--ui-bg-elevated);
+  border: 1px solid color-mix(in srgb, var(--ui-border) 75%, transparent);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+  color: var(--ui-text-secondary);
+  transition: border-color var(--ui-duration-fast), color var(--ui-duration-fast);
 }
-.sort option { background-color: var(--ui-bg-elevated); color: var(--ui-text-primary); }
+.sort-pill:hover {
+  border-color: var(--ui-border-strong);
+  color: var(--ui-text-primary);
+}
+.sort-pill select {
+  appearance: none;
+  cursor: pointer;
+  height: 2.25rem;
+  padding: 0 2.125rem 0 0.875rem;
+  font-size: 13px;
+  font-weight: 500;
+  background: transparent;
+  color: inherit;
+}
+.sort-pill option { background-color: var(--ui-bg-elevated); color: var(--ui-text-primary); }
 .product-grid { display: grid; gap: clamp(12px, 1.6vw, 22px); grid-template-columns: repeat(3, minmax(0, 1fr)); }
 @media (min-width: 641px) {
   .two-products { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -265,24 +347,23 @@ onUnmounted(cleanup)
   .product-grid > .pcard:only-child :deep(.cover) { width: 42%; min-height: 192px; }
 }
 @media (min-width: 768px) {
-  .with-directory { grid-template-rows: auto 1fr; grid-template-columns: clamp(158px, 17vw, 220px) minmax(0, 1fr); }
-  .with-directory .results { grid-column: 2; }
+  .with-directory { grid-template-columns: clamp(178px, 18vw, 232px) minmax(0, 1fr); }
 }
 @media (min-width: 960px) {
   .shelf:not(.with-directory) .two-products > :deep(.pcard) { flex-direction: row; min-height: 180px; }
   .shelf:not(.with-directory) .two-products :deep(.cover) { width: 42%; aspect-ratio: auto; }
+  .three-products { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .compact-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@media (min-width: 1536px) {
+  .with-directory .product-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .wide-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 }
 @media (max-width: 959px) {
   .with-directory .product-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
-@media (max-width: 767px) {
-  .shelf { gap: 12px 9px; }
-  .with-directory .catalog-tools { grid-area: 1 / 2; z-index: 1; }
-  .catalog-tools { gap: 6px; max-width: 48vw; }
-  .sort select { width: 36px; padding: 0; color: transparent; }
-}
 @media (max-width: 640px) {
+  .sort-pill select { width: 2.375rem; padding: 0; color: transparent; }
   .product-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .product-grid > :last-child:nth-child(odd) { grid-column: 1 / -1; flex-direction: row; }
   .product-grid > :last-child:nth-child(odd) :deep(.cover) { width: 36%; aspect-ratio: auto; min-height: 120px; }

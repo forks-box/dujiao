@@ -7,7 +7,7 @@
 
     <ProductCatalog
       class="pb-9"
-      :class="showBanners ? 'pt-5 lg:pt-7' : 'pt-20'"
+      :class="showBanners ? 'pt-5 lg:pt-6' : 'pt-[calc(var(--market-header-height,4rem)+1.25rem)]'"
       :layout="isListMode ? 'list' : 'grid'"
       @category-name="seoCategoryName = $event"
     />

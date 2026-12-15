@@ -127,6 +127,9 @@
     "description": "专业的在线工作室，为您提供优质的产品和服务。",
     "quickLinks": "快速链接",
     "contact": "联系我们",
+    "qq": "QQ 号",
+    "wechat": "微信号",
+    "copyAccount": "复制{label}",
     "rights": "保留所有权利",
     "terms": "服务条款",
     "privacy": "隐私政策",
@@ -262,6 +265,9 @@
     "contactText": "如果您对我们的产品或服务有任何疑问，欢迎通过以下方式联系我们："
   },
   "navbar": {
+    "preferences": "外观与语言",
+    "light": "浅色",
+    "dark": "深色",
     "cart": "购物车",
     "login": "登录",
     "personalCenter": "个人中心",

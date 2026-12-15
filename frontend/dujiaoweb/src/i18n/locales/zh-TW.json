@@ -127,6 +127,9 @@
     "description": "專業的線上工作室，為您提供優質的產品和服務。",
     "quickLinks": "快速連結",
     "contact": "聯絡我們",
+    "qq": "QQ 號",
+    "wechat": "微信號",
+    "copyAccount": "複製{label}",
     "rights": "保留所有權利",
     "terms": "服務條款",
     "privacy": "隱私政策",
@@ -314,6 +317,9 @@
     "contactText": "如果您對我們的產品或服務有任何疑問，歡迎透過以下方式聯絡我們："
   },
   "navbar": {
+    "preferences": "外觀與語言",
+    "light": "淺色",
+    "dark": "深色",
     "cart": "購物車",
     "login": "登入",
     "personalCenter": "個人中心",
