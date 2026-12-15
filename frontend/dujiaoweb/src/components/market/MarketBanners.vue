@@ -81,10 +81,18 @@ function action(banner: Banner) {
     var(--wash);
 }
 .dark .hero-stage {
-  --wash: #29343f;
-  --center: #19232d;
-  --sheen: .27;
-  --edge: #ffffff24;
+  --wash: #29363e;
+  --center: #1f2b31;
+  --sheen: .14;
+  --edge: #e2f5ff26;
+  /* 让横幅的环境色渐隐到分类栏下方，不改变商品区的位置。 */
+  --fade: clamp(6rem, 9vw, 10rem);
+  padding-bottom: var(--fade);
+  margin-bottom: calc(-1 * var(--fade));
+}
+.dark .banner-ambient {
+  opacity: .56;
+  mask-image: linear-gradient(#000 30%, transparent 89%);
 }
 /* 只混合当前横幅的色彩，亮度由主题控制。左图镜像，让两张图的插画色延伸到各自外侧。 */
 .banner-ambient {
@@ -150,6 +158,19 @@ function action(banner: Banner) {
 .promo img { width: 100%; height: 100%; object-fit: cover; transition: transform .45s ease; }
 .promo::after { content: ''; background: linear-gradient(90deg, #fffefaed, #fffefab0 34%, transparent 75%); }
 .illustrated .copy, .illustrated::after { display: none; }
+.dark .promo:not(.illustrated) {
+  --direction: 90deg;
+  background: rgb(12 20 26 / 36%);
+  color: var(--ui-text-primary);
+}
+.dark .promo:not(.illustrated) picture {
+  mask-image: linear-gradient(var(--direction), transparent, #0001 28%, #000e var(--art-stop, 83%));
+}
+.dark .banners .promo:not(.illustrated)::after {
+  background: linear-gradient(var(--direction), #10171d40, #10171d80 40%, transparent var(--art-stop, 78%));
+}
+.dark .subtitle { color: #e0e9eb; }
+.dark .visit { background: #ffffff1c; box-shadow: inset 0 0 0 1px #ffffff38; }
 @media (min-width: 701px) {
   .single .promo:not(.illustrated) picture { display: flex; justify-content: flex-end; }
   .single .promo:not(.illustrated) img { width: auto; max-width: 100%; mask-image: linear-gradient(90deg, transparent, black 30%); }
@@ -169,6 +190,8 @@ function action(banner: Banner) {
   .single .promo { aspect-ratio: 2.2; min-height: 176px; }
   .banners:not(.single) .promo { aspect-ratio: 1; align-items: start; justify-content: center; text-align: center; }
   .banners:not(.single) .promo::after { background: linear-gradient(#fffefaf2, #fffefab0 30%, transparent 65%); }
+  .dark .banners:not(.single) .promo { --direction: 180deg; --art-stop: 68%; }
+  .dark .banners:not(.single) .visit { background: #10171dc9; }
   .banners:not(.single) img { object-position: 72% center; }
   .banners:not(.single) .copy { width: 100%; }
   .copy strong { font-size: clamp(16px, 4.45vw, 23px); }

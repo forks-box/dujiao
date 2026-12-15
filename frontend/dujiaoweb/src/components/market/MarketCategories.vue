@@ -114,6 +114,11 @@ button { transition: color .15s, background-color .15s, border-color .15s; text-
   color: var(--ui-bg-page);
   font-weight: 600;
 }
+.dark .pill[aria-pressed=true] {
+  background: var(--market-green);
+  border-color: transparent;
+  color: var(--ui-text-on-accent);
+}
 .subtabs {
   display: flex;
   align-items: center;

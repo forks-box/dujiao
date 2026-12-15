@@ -252,6 +252,24 @@ const handleImageError = () => {
 .pcard {
   transition: transform 250ms var(--ui-ease-out), box-shadow 250ms;
 }
+.dark .pcard {
+  --inset: clamp(5px, .55vw, 9px);
+  padding: var(--inset);
+  background-image: linear-gradient(#d6edff0a, transparent 85%);
+  box-shadow: 0 0 0 1px #d6ecf51a, 0 8px 20px -12px #0008;
+}
+.dark .cover {
+  border-radius: calc(18px - var(--inset));
+}
+.dark .cover-image { filter: brightness(.91); }
+.dark .caption {
+  padding: clamp(10px, 1vw, 16px) clamp(6px, .75vw, 12px) clamp(7px, .75vw, 12px);
+}
+.dark .pcard .pcard-cart:not(:disabled) {
+  background: var(--market-tint);
+  color: var(--market-green);
+  box-shadow: inset 0 0 0 1px #87dec32b;
+}
 
 @media (min-width: 641px) {
   .pcard:only-child .caption { justify-content: center; padding: clamp(20px, 3vw, 44px); }
@@ -267,6 +285,13 @@ const handleImageError = () => {
 
 @media (hover: hover) {
   .pcard:hover { transform: translateY(-2px); }
+  .dark .pcard:hover {
+    box-shadow: 0 0 0 1px #87dec361, 0 14px 28px -14px #000a;
+  }
+  .dark .pcard:hover .pcard-cart:not(:disabled) {
+    background: var(--market-green);
+    color: var(--ui-text-on-accent);
+  }
   .pcard:hover .cover-image { transform: scale(1.035); }
   .pcard:hover .pcard-cart:not(:disabled) {
     background: var(--ui-text-primary);

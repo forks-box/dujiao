@@ -90,8 +90,6 @@ watch(() => appStore.config?.storefront_template, (value) => rememberTemplate(va
   --market-header-height: 3.5rem;
   --market-header-gap: clamp(0.75rem, 1vw, 1rem);
   --market-page-top: calc(var(--market-header-height) + var(--market-header-gap));
-  --market-green: #176b58;
-  --market-tint: #e2f0e9;
   font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", "PingFang SC", "Microsoft YaHei", sans-serif;
 }
 @media (min-width: 640px) {
@@ -100,6 +98,8 @@ watch(() => appStore.config?.storefront_template, (value) => rememberTemplate(va
   }
 }
 :root:not(.dark) .market-store {
+  --market-green: #176b58;
+  --market-tint: #e2f0e9;
   --ui-bg-page: #f8f8f5;
   --ui-bg-soft: #f0f0ec;
   --ui-bg-muted: #ecece8;
@@ -111,9 +111,27 @@ watch(() => appStore.config?.storefront_template, (value) => rememberTemplate(va
   --ui-accent-soft: var(--market-tint);
   --ui-focus-ring: #176b5830;
 }
-.dark .market-store {
+/* 在商城启用时让挂到 body 的快速购买和外观菜单共享深色底色。 */
+:root.dark:has(.market-store) {
   --market-green: #87dec3;
-  --market-tint: #203b34;
+  --market-tint: #223e39;
+  --ui-bg-page: #11161a;
+  --ui-bg-elevated: #1c2429;
+  --ui-bg-soft: #293339;
+  --ui-bg-muted: #232d33;
+  --ui-bg-overlay: rgb(22 29 34 / 80%);
+  --ui-bg-overlay-strong: rgb(22 29 34 / 92%);
+  --ui-text-primary: #f0f5f4;
+  --ui-text-secondary: #cbd6d7;
+  --ui-text-muted: #a5b3ba;
+  --ui-border: #d6ecf51f;
+  --ui-border-strong: #d6ecf53d;
+  --ui-accent: var(--market-green);
+  --ui-accent-hover: #a5ecd6;
+  --ui-accent-soft: var(--market-tint);
+  --ui-text-on-accent: #10231e;
+  --ui-focus-ring: #87dec344;
+  color-scheme: dark;
 }
 .market-store .market-width {
   width: min(94%, var(--market-width));
