@@ -16,12 +16,13 @@ export const useAppStore = defineStore('app', () => {
     const loading = ref(false)
     // 服务器与客户端的时间偏移量（毫秒），serverTime = clientTime + offset
     const serverTimeOffset = ref(0)
-    const siteIconHref = computed(() => {
-        const siteIcon = String(config.value?.brand?.site_icon || '').trim()
-        return siteIcon ? getImageUrl(siteIcon) : '/dj.svg'
-    })
     const isResellerTenant = computed(() => {
         return String(config.value?.tenant?.mode || '').trim().toLowerCase() === 'reseller'
+    })
+    const siteIconHref = computed(() => {
+        const siteIcon = String(config.value?.brand?.site_icon || '').trim()
+        if (siteIcon) return getImageUrl(siteIcon)
+        return isResellerTenant.value ? '/dj.svg' : '/aiinfinite-icon.svg'
     })
     const canAccessResellerConsole = computed(() => !!config.value && !isResellerTenant.value)
 

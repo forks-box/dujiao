@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="512" height="512">
+  <title>aiinfinite</title>
+  <defs>
+    <linearGradient id="ink" x1="1" y1=".8" x2=".2" y2=".12">
+      <stop stop-color="#004c64"/>
+      <stop offset=".58" stop-color="#049e9d"/>
+      <stop offset="1" stop-color="#1ac7b0"/>
+    </linearGradient>
+    <linearGradient id="gold" x1=".2" y1="1" x2=".8" y2="0">
+      <stop stop-color="#af601f"/>
+      <stop offset=".55" stop-color="#eba332"/>
+      <stop offset="1" stop-color="#ffce62"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#ink)" fill-rule="evenodd" d="M41 23C33 7 10 21 4 39C-2 58 15 66 32 48L44 25Z M36 28C30 40 21 49 17 48C10 46 25 23 33 25Q36 25 36 28Z"/>
+  <path fill="url(#gold)" d="M37 25C39.5 19.5 44 17.5 52 19L41 41C35 55 53 45 62 34C56 49 40 63 31 56Q25 51 31 38Z"/>
+  <circle cx="53" cy="8" r="6" fill="url(#gold)"/>
+</svg>
