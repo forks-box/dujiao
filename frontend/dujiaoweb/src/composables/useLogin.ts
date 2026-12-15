@@ -2,6 +2,7 @@ import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useUserAuthStore } from '../stores/userAuth'
 import { useI18n } from 'vue-i18n'
+import { useAuthLinks } from './useAuthLinks'
 import { debounceAsync } from '../utils/debounce'
 import { useAppStore } from '../stores/app'
 import { useTelegramMiniAppStore } from '../stores/telegramMiniApp'
@@ -25,10 +26,6 @@ import ImageCaptcha from '../components/captcha/ImageCaptcha.vue'
 import TurnstileCaptcha from '../components/captcha/TurnstileCaptcha.vue'
 import { useFormValidation } from './useFormValidation'
 
-/**
- * 用户登录页共享逻辑（classic + vault 双模板共用）。
- * 完整保留原 views/auth/Login.vue 的行为，仅抽离为 composable。
- */
 export function useLogin() {
   const router = useRouter()
   const route = useRoute()
@@ -42,7 +39,7 @@ export function useLogin() {
     return siteName !== '' ? siteName : 'Dujiao-Next'
   })
 
-  const email = ref('')
+  const { email, returnPath, registerLink, forgotLink } = useAuthLinks()
   const password = ref('')
   const showPassword = ref(false)
   const rememberMe = ref(true)
@@ -64,6 +61,8 @@ export function useLogin() {
   formValidation.addRule('email', formValidation.requiredRule())
   formValidation.addRule('email', formValidation.emailRule())
   formValidation.addRule('password', formValidation.requiredRule())
+  formValidation.recheckOnInput('email', email)
+  formValidation.recheckOnInput('password', password)
   const error = ref('')
   const info = ref('')
   const captchaPayload = ref<CaptchaPayload>({})
@@ -93,11 +92,6 @@ export function useLogin() {
   const googleRedirectAvailable = googleIdentityUXMode === 'popup' || googleRedirectLoginURI !== ''
   const registrationEnabled = computed(() => appStore.config?.registration_enabled !== false)
   const inviteOnlyEnabled = computed(() => appStore.config?.invite_only_enabled === true)
-  // 透传 ?invite=，方便站长分发的邀请链接在登录/注册间切换时不丢失
-  const registerLink = computed(() => ({
-    path: '/auth/register',
-    query: typeof route.query.invite === 'string' ? { invite: route.query.invite } : {},
-  }))
   const emailVerificationEnabled = computed(() => appStore.config?.email_verification_enabled !== false)
   const isTelegramUrlEnv = isTelegramUrlEnvironment()
   const isTelegramMiniApp = computed(() => (telegramMiniAppStore.isMiniApp && telegramMiniAppStore.isReady) || isTelegramUrlEnv)
@@ -144,10 +138,7 @@ export function useLogin() {
     turnstileToken.value = ''
   }
 
-  const redirectAfterLogin = () => {
-    const redirect = typeof route.query.redirect === 'string' ? route.query.redirect : '/me/orders'
-    return router.push(redirect)
-  }
+  const redirectAfterLogin = () => router.push(returnPath.value)
 
   const openTelegramMiniAppEntry = () => {
     if (telegramMiniAppEntryLink.value === '') return
@@ -155,6 +146,7 @@ export function useLogin() {
   }
 
   const performLogin = async () => {
+    if (userAuthStore.loading) return
     error.value = ''
     if (!formValidation.validateAll({ email: email.value, password: password.value })) return
 
@@ -227,6 +219,7 @@ export function useLogin() {
   }
 
   const cancel2FA = () => {
+    error.value = ''
     stopChallengeCountdown()
     userAuthStore.clearChallenge()
     step.value = 'password'
@@ -236,6 +229,7 @@ export function useLogin() {
   }
 
   const performVerify2FA = async () => {
+    if (userAuthStore.loading) return
     error.value = ''
     if (totpMode.value === 'code') {
       const code = totpCode.value.trim()
@@ -459,15 +453,15 @@ export function useLogin() {
     await tryTelegramMiniAppLogin()
   })
 
-  watch([showTelegramWidget, telegramBotUsername], () => {
-    renderTelegramWidget()
-  })
+  watch([showTelegramWidget, telegramBotUsername, step], renderTelegramWidget, { flush: 'post' })
 
   watch([isTelegramMiniApp, miniAppInitData], () => {
     void tryTelegramMiniAppLogin()
   })
 
   onUnmounted(() => {
+    handleLogin.cancel()
+    handleVerify2FA.cancel()
     const win = window as Window & Record<string, any>
     delete win[telegramCallbackName]
     clearTelegramWidget()
@@ -511,6 +505,7 @@ export function useLogin() {
     emailVerificationEnabled,
     inviteOnlyEnabled,
     registerLink,
+    forgotLink,
     continueAfterLogin,
     // telegram
     showTelegramWidget,

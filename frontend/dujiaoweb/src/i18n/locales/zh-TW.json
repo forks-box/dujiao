@@ -1054,6 +1054,18 @@
   },
   "auth": {
     "common": {
+      "languages": {
+        "zh-CN": "简体中文",
+        "zh-TW": "繁體中文",
+        "en-US": "English"
+      },
+      "capsLock": "大寫鎖定已開啟",
+      "strength": "密碼強度 {level}",
+      "emailCode": "信箱驗證碼",
+      "codeHint": "輸入驗證碼",
+      "sending": "傳送中…",
+      "resend": "{seconds} 秒後重送",
+      "sent": "驗證碼已傳送，請查收郵件。",
       "sendCode": "發送驗證碼",
       "countdown": "{seconds}s",
       "captchaLabel": "驗證碼",
@@ -1065,10 +1077,14 @@
       "hidePassword": "隱藏密碼"
     },
     "login": {
+      "welcome": "登入 {site}",
+      "newHere": "還沒有帳號？",
+      "signUp": "立即註冊",
+      "recoveryHint": "輸入一組尚未使用的復原碼完成登入。",
       "title": "用戶登入",
       "subtitle": "歡迎回來，繼續你的訂單流程。",
-      "emailLabel": "信箱",
-      "emailPlaceholder": "請輸入信箱",
+      "emailLabel": "電子信箱",
+      "emailPlaceholder": "請輸入電子信箱",
       "passwordLabel": "密碼",
       "passwordPlaceholder": "請輸入密碼",
       "rememberMe": "記住我",
@@ -1127,10 +1143,14 @@
       "back": "返回"
     },
     "register": {
+      "heading": "建立帳號",
+      "existing": "已有帳號？",
+      "signIn": "直接登入",
+      "domain": "信箱網域",
       "title": "用戶註冊",
       "subtitle": "使用信箱註冊帳號並完成驗證。",
-      "emailLabel": "信箱",
-      "emailPlaceholder": "請輸入信箱",
+      "emailLabel": "電子信箱",
+      "emailPlaceholder": "請輸入電子信箱",
       "emailLocalPlaceholder": "請輸入信箱前綴",
       "emailDomainSelectHint": "請選擇信箱後綴，系統會自動組成完整信箱",
       "passwordLabel": "密碼",
@@ -1160,8 +1180,8 @@
       "title": "找回密碼",
       "subtitle": "驗證信箱後重設密碼。",
       "disabled": "密碼重置功能已關閉，請聯繫管理員修改密碼。",
-      "emailLabel": "信箱",
-      "emailPlaceholder": "請輸入信箱",
+      "emailLabel": "電子信箱",
+      "emailPlaceholder": "請輸入電子信箱",
       "codeLabel": "驗證碼",
       "codePlaceholder": "輸入信箱驗證碼",
       "sendCode": "發送驗證碼",

@@ -24,10 +24,10 @@
         </ErrorBoundary>
       </AtelierLayout>
 
-      <!-- classic 模板 / 分销控制台（保持原有结构不变） -->
+      <!-- classic 模板 / 分销控制台 -->
       <template v-else>
-        <Navbar v-if="!isResellerConsole" />
-        <main class="flex-1" :class="isResellerConsole ? '' : 'pb-14 lg:pb-0'">
+        <Navbar v-if="showStoreNav" />
+        <component :is="isAuthPage ? AuthLayout : 'main'" class="flex-1" :class="showStoreNav ? 'pb-14 lg:pb-0' : ''">
           <ErrorBoundary>
             <RouterView v-slot="{ Component }">
               <Transition name="page-fade" mode="out-in">
@@ -35,10 +35,12 @@
               </Transition>
             </RouterView>
           </ErrorBoundary>
-        </main>
-        <Footer v-if="!isResellerConsole" />
-        <BackToTop v-if="!isResellerConsole" />
-        <MobileBottomNav v-if="!isResellerConsole" />
+        </component>
+        <template v-if="showStoreNav">
+          <Footer />
+          <BackToTop />
+          <MobileBottomNav />
+        </template>
       </template>
     </template>
 
@@ -65,11 +67,14 @@ import MobileBottomNav from './components/MobileBottomNav.vue'
 // 独立模板外壳按需加载，classic 用户不会拉取其 chunk/样式
 const VaultLayout = defineAsyncComponent(() => import('./templates/vault/layout/VaultLayout.vue'))
 const AtelierLayout = defineAsyncComponent(() => import('./templates/atelier/layout/AtelierLayout.vue'))
+const AuthLayout = defineAsyncComponent(() => import('./components/auth/AuthLayout.vue'))
 
 // config 由 router.beforeEach 统一加载，无需在此重复调用
 const appStore = useAppStore()
 const route = useRoute()
 const isResellerConsole = computed(() => route.meta.resellerConsole === true)
+const isAuthPage = computed(() => route.meta.userGuest === true)
+const showStoreNav = computed(() => !isResellerConsole.value && !isAuthPage.value && route.matched.length > 0)
 // getActiveTemplate 读取 appStore.config（响应式），config 加载后会重新计算
 const activeTemplate = computed(() => getActiveTemplate())
 

@@ -1,7 +1,9 @@
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { useCountdown } from '@vueuse/core'
 import { useUserAuthStore } from '../stores/userAuth'
 import { useI18n } from 'vue-i18n'
+import { useAuthLinks } from './useAuthLinks'
 import { debounceAsync } from '../utils/debounce'
 import { useAppStore } from '../stores/app'
 import type { CaptchaPayload } from '../api'
@@ -9,10 +11,6 @@ import ImageCaptcha from '../components/captcha/ImageCaptcha.vue'
 import TurnstileCaptcha from '../components/captcha/TurnstileCaptcha.vue'
 import { useFormValidation, getPasswordStrength } from './useFormValidation'
 
-/**
- * 用户注册页共享逻辑（classic + vault 双模板共用）。
- * 完整保留原 views/auth/Register.vue 的行为，仅抽离为 composable。
- */
 export function useRegister() {
   const router = useRouter()
   const route = useRoute()
@@ -25,7 +23,6 @@ export function useRegister() {
     return siteName !== '' ? siteName : 'Dujiao-Next'
   })
 
-  const email = ref('')
   const emailLocalPart = ref('')
   const selectedEmailDomain = ref('')
   const password = ref('')
@@ -38,12 +35,11 @@ export function useRegister() {
   const passwordStrength = computed(() => getPasswordStrength(password.value))
   const error = ref('')
   const sending = ref(false)
-  const countdown = ref(0)
+  const { remaining: countdown, start: startCountdown } = useCountdown(0)
   const captchaPayload = ref<CaptchaPayload>({})
   const turnstileToken = ref('')
   const imageCaptchaRef = ref<InstanceType<typeof ImageCaptcha> | null>(null)
   const turnstileRef = ref<InstanceType<typeof TurnstileCaptcha> | null>(null)
-  let timer: number | undefined
 
   const captchaConfig = computed(() => appStore.config?.captcha || null)
   const captchaProvider = computed(() => String(captchaConfig.value?.provider || 'none'))
@@ -52,10 +48,7 @@ export function useRegister() {
   const registrationEnabled = computed(() => appStore.config?.registration_enabled !== false)
   const emailVerificationEnabled = computed(() => appStore.config?.email_verification_enabled !== false)
   const inviteOnlyEnabled = computed(() => appStore.config?.invite_only_enabled === true)
-  const loginLink = computed(() => ({
-    path: '/auth/login',
-    query: inviteCode.value ? { invite: inviteCode.value } : {},
-  }))
+  const { email, returnPath, loginLink } = useAuthLinks(inviteCode)
   const emailDomainAllowlistEnabled = computed(() => appStore.config?.email_domain_allowlist_enabled === true)
   const allowedEmailDomains = computed(() => {
     const raw = appStore.config?.allowed_email_domains
@@ -76,15 +69,24 @@ export function useRegister() {
   const allowedEmailDomainsText = computed(() => allowedEmailDomains.value.join(', '))
   const emailDomainSelectionRequired = computed(() => emailDomainAllowlistEnabled.value && allowedEmailDomains.value.length > 0)
 
-  watch(allowedEmailDomains, (domains) => {
-    if (domains.length === 0) {
-      selectedEmailDomain.value = ''
-      return
+  // 页面间带入的邮箱和密码管理器填入的地址都要匹配允许的后缀。
+  const fillAllowedEmail = (value: string) => {
+    if (!emailDomainSelectionRequired.value) return
+    const parts = value.trim().split('@')
+    const domain = parts[1]?.toLowerCase()
+    if (parts.length === 2 && parts[0] && domain && allowedEmailDomains.value.includes(domain)) {
+      selectedEmailDomain.value = domain
+      emailLocalPart.value = parts[0]
     }
+  }
+
+  watch(allowedEmailDomains, domains => {
+    if (!emailLocalPart.value) fillAllowedEmail(email.value)
     if (!domains.includes(selectedEmailDomain.value)) {
       selectedEmailDomain.value = domains[0] || ''
     }
   }, { immediate: true })
+  watch(emailLocalPart, fillAllowedEmail)
 
   const registrationEmail = computed(() => {
     if (!emailDomainSelectionRequired.value) return email.value.trim()
@@ -92,6 +94,10 @@ export function useRegister() {
     const domain = selectedEmailDomain.value.trim()
     if (!localPart || !domain) return ''
     return `${localPart}@${domain}`
+  })
+
+  watch(registrationEmail, value => {
+    if (emailDomainSelectionRequired.value) email.value = value
   })
 
   const getEmailDomain = (value: string): string => {
@@ -123,16 +129,11 @@ export function useRegister() {
   formValidation.addRule('password', formValidation.requiredRule())
   formValidation.addRule('password', formValidation.minLengthRule(6))
 
-  const startCountdown = () => {
-    countdown.value = 60
-    timer = window.setInterval(() => {
-      countdown.value -= 1
-      if (countdown.value <= 0 && timer) {
-        clearInterval(timer)
-        timer = undefined
-      }
-    }, 1000)
-  }
+  formValidation.recheckOnInput('email', registrationEmail)
+  formValidation.recheckOnInput('password', password)
+  watch(agreed, value => {
+    if (value && error.value === t('auth.register.errors.agreementRequired')) error.value = ''
+  })
 
   const getCaptchaPayload = (): CaptchaPayload | undefined => {
     if (!sendCodeCaptchaEnabled.value) return undefined
@@ -163,12 +164,9 @@ export function useRegister() {
   }
 
   const performSendCode = async () => {
+    if (userAuthStore.loading) return
     error.value = ''
     const currentEmail = registrationEmail.value
-    if (!currentEmail) {
-      error.value = t('auth.register.errors.emailRequired')
-      return
-    }
     if (inviteCodeMissing()) return
     touchRegistrationEmail()
     if (formValidation.hasError('email')) return
@@ -195,7 +193,7 @@ export function useRegister() {
         invite_code: inviteOnlyEnabled.value ? inviteCode.value.trim() : undefined,
         captcha_payload: getCaptchaPayload(),
       })
-      startCountdown()
+      startCountdown(60)
     } catch (err: any) {
       error.value = err.message || t('auth.register.errors.sendCodeFailed')
       if (captchaProvider.value === 'image') {
@@ -211,6 +209,7 @@ export function useRegister() {
   }
 
   const performRegister = async () => {
+    if (userAuthStore.loading) return
     error.value = ''
     const currentEmail = registrationEmail.value
     if (!formValidation.validateAll({ email: currentEmail, password: password.value })) return
@@ -228,7 +227,7 @@ export function useRegister() {
         agreement_accepted: agreed.value,
         invite_code: inviteOnlyEnabled.value ? inviteCode.value.trim() : undefined,
       })
-      router.push('/me/orders')
+      router.push(returnPath.value)
     } catch (err: any) {
       error.value = err.message || t('auth.register.errors.registerFailed')
     }
@@ -236,6 +235,11 @@ export function useRegister() {
 
   const handleSendCode = debounceAsync(performSendCode, 200)
   const handleRegister = debounceAsync(performRegister, 200)
+
+  onUnmounted(() => {
+    handleSendCode.cancel()
+    handleRegister.cancel()
+  })
 
   onMounted(async () => {
     await appStore.loadConfig(true)

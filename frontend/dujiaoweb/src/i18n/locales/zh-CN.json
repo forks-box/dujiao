@@ -1002,6 +1002,18 @@
   },
   "auth": {
     "common": {
+      "languages": {
+        "zh-CN": "简体中文",
+        "zh-TW": "繁體中文",
+        "en-US": "English"
+      },
+      "capsLock": "大写锁定已开启",
+      "strength": "密码强度 {level}",
+      "emailCode": "邮箱验证码",
+      "codeHint": "输入验证码",
+      "sending": "发送中…",
+      "resend": "{seconds} 秒后重发",
+      "sent": "验证码已发送，请查收邮件。",
       "sendCode": "发送验证码",
       "countdown": "{seconds}s",
       "captchaLabel": "验证码",
@@ -1013,10 +1025,14 @@
       "hidePassword": "隐藏密码"
     },
     "login": {
+      "welcome": "登录 {site}",
+      "newHere": "还没有账号？",
+      "signUp": "立即注册",
+      "recoveryHint": "输入一个尚未使用的恢复码完成登录。",
       "title": "用户登录",
       "subtitle": "欢迎回来，继续你的订单流程。",
-      "emailLabel": "邮箱",
-      "emailPlaceholder": "请输入邮箱",
+      "emailLabel": "邮箱地址",
+      "emailPlaceholder": "请输入邮箱地址",
       "passwordLabel": "密码",
       "passwordPlaceholder": "请输入密码",
       "rememberMe": "记住我",
@@ -1075,10 +1091,14 @@
       "back": "返回"
     },
     "register": {
+      "heading": "创建账号",
+      "existing": "已有账号？",
+      "signIn": "直接登录",
+      "domain": "邮箱后缀",
       "title": "用户注册",
       "subtitle": "使用邮箱注册账号并完成验证。",
-      "emailLabel": "邮箱",
-      "emailPlaceholder": "请输入邮箱",
+      "emailLabel": "邮箱地址",
+      "emailPlaceholder": "请输入邮箱地址",
       "emailLocalPlaceholder": "请输入邮箱前缀",
       "emailDomainSelectHint": "请选择邮箱后缀，系统会自动组成完整邮箱",
       "passwordLabel": "密码",
@@ -1108,8 +1128,8 @@
       "title": "找回密码",
       "subtitle": "验证邮箱后重置密码。",
       "disabled": "密码重置功能已关闭，请联系管理员修改密码。",
-      "emailLabel": "邮箱",
-      "emailPlaceholder": "请输入邮箱",
+      "emailLabel": "邮箱地址",
+      "emailPlaceholder": "请输入邮箱地址",
       "codeLabel": "验证码",
       "codePlaceholder": "输入邮箱验证码",
       "sendCode": "发送验证码",

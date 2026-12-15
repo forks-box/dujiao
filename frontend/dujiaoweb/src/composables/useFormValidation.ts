@@ -1,10 +1,10 @@
-import { reactive, computed } from 'vue'
+import { reactive, computed, watch, type Ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 type ValidationRule = (value: string) => string | null
 
 export function useFormValidation<T extends Record<string, string>>(fields: (keyof T)[]) {
-  const { t } = useI18n()
+  const { t, locale } = useI18n()
   const errors = reactive<Record<string, string>>({})
   const touched = reactive<Record<string, boolean>>({})
 
@@ -56,6 +56,13 @@ export function useFormValidation<T extends Record<string, string>>(fields: (key
     return getError(field) !== ''
   }
 
+  // 只更新已经显示的错误，首次输入时仍等失焦或提交后再提示。
+  const recheckOnInput = (field: keyof T, value: Ref<string>) => {
+    watch([value, locale], () => {
+      if (hasError(field)) validateField(field, value.value)
+    })
+  }
+
   const isValid = computed(() => {
     return fields.every(f => !errors[f as string])
   })
@@ -94,6 +101,7 @@ export function useFormValidation<T extends Record<string, string>>(fields: (key
     validateAll,
     getError,
     hasError,
+    recheckOnInput,
     isValid,
     clearErrors,
     requiredRule,

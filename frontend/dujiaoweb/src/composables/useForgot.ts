@@ -1,17 +1,15 @@
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
+import { useCountdown } from '@vueuse/core'
 import { useUserAuthStore } from '../stores/userAuth'
 import { useI18n } from 'vue-i18n'
+import { useAuthLinks } from './useAuthLinks'
 import { debounceAsync } from '../utils/debounce'
 import { useAppStore } from '../stores/app'
 import type { CaptchaPayload } from '../api'
 import ImageCaptcha from '../components/captcha/ImageCaptcha.vue'
 import TurnstileCaptcha from '../components/captcha/TurnstileCaptcha.vue'
 
-/**
- * 找回密码页共享逻辑（classic + vault 双模板共用）。
- * 完整保留原 views/auth/Forgot.vue 的行为，仅抽离为 composable。
- */
 export function useForgot() {
   const router = useRouter()
   const userAuthStore = useUserAuthStore()
@@ -25,33 +23,21 @@ export function useForgot() {
 
   const emailVerificationEnabled = computed(() => appStore.config?.email_verification_enabled !== false)
 
-  const email = ref('')
+  const { email, loginLink } = useAuthLinks()
   const code = ref('')
   const newPassword = ref('')
   const error = ref('')
   const sending = ref(false)
-  const countdown = ref(0)
+  const { remaining: countdown, start: startCountdown } = useCountdown(0)
   const captchaPayload = ref<CaptchaPayload>({})
   const turnstileToken = ref('')
   const imageCaptchaRef = ref<InstanceType<typeof ImageCaptcha> | null>(null)
   const turnstileRef = ref<InstanceType<typeof TurnstileCaptcha> | null>(null)
-  let timer: number | undefined
 
   const captchaConfig = computed(() => appStore.config?.captcha || null)
   const captchaProvider = computed(() => String(captchaConfig.value?.provider || 'none'))
   const sendCodeCaptchaEnabled = computed(() => !!captchaConfig.value?.scenes?.reset_send_code && captchaProvider.value !== 'none')
   const turnstileSiteKey = computed(() => String(captchaConfig.value?.turnstile?.site_key || ''))
-
-  const startCountdown = () => {
-    countdown.value = 60
-    timer = window.setInterval(() => {
-      countdown.value -= 1
-      if (countdown.value <= 0 && timer) {
-        clearInterval(timer)
-        timer = undefined
-      }
-    }, 1000)
-  }
 
   const getCaptchaPayload = (): CaptchaPayload | undefined => {
     if (!sendCodeCaptchaEnabled.value) return undefined
@@ -76,6 +62,7 @@ export function useForgot() {
   }
 
   const performSendCode = async () => {
+    if (userAuthStore.loading) return
     error.value = ''
     if (!email.value) {
       error.value = t('auth.forgot.errors.emailRequired')
@@ -103,7 +90,7 @@ export function useForgot() {
         purpose: 'reset',
         captcha_payload: getCaptchaPayload(),
       })
-      startCountdown()
+      startCountdown(60)
     } catch (err: any) {
       error.value = err.message || t('auth.forgot.errors.sendCodeFailed')
       if (captchaProvider.value === 'image') {
@@ -119,6 +106,7 @@ export function useForgot() {
   }
 
   const performReset = async () => {
+    if (userAuthStore.loading) return
     error.value = ''
     if (!email.value || !code.value || !newPassword.value) return
     try {
@@ -127,7 +115,7 @@ export function useForgot() {
         code: code.value,
         new_password: newPassword.value
       })
-      router.push('/auth/login')
+      router.push({ ...loginLink.value, query: { ...loginLink.value.query, reason: 'password_changed' } })
     } catch (err: any) {
       error.value = err.message || t('auth.forgot.errors.resetFailed')
     }
@@ -136,6 +124,11 @@ export function useForgot() {
   const handleSendCode = debounceAsync(performSendCode, 200)
   const handleReset = debounceAsync(performReset, 200)
 
+  onUnmounted(() => {
+    handleSendCode.cancel()
+    handleReset.cancel()
+  })
+
   onMounted(async () => {
     await appStore.loadConfig(true)
   })
@@ -143,6 +136,7 @@ export function useForgot() {
   return {
     userAuthStore,
     brandSiteName,
+    loginLink,
     emailVerificationEnabled,
     email,
     code,
