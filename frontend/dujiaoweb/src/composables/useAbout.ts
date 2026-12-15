@@ -1,64 +1,40 @@
 import { computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAppStore } from '../stores/app'
+import { getLocalizedText } from '../utils/resellerSiteConfig'
+import { useFooterConfig } from './useFooterConfig'
 import { usePageSeo } from './usePageSeo'
 
-/**
- * 关于页共享逻辑（classic + vault 双模板共用）。
- * 完整保留原 views/About.vue 的行为，仅抽离为 composable。
- */
+// 三套模板共用后台「关于我们」配置，未填写的部分使用商城说明。
 export function useAbout() {
   const { t, locale } = useI18n()
   const appStore = useAppStore()
+  const { brandLogo, brandDescription } = useFooterConfig()
+  const about = computed(() => appStore.config?.about)
+  const localized = (raw: unknown) => raw && typeof raw === 'object'
+    ? getLocalizedText(raw as Record<string, unknown>, locale.value)
+    : ''
+
+  const heroTitle = computed(() => {
+    const site = String(appStore.config?.brand?.site_name || '').trim()
+    return localized(about.value?.hero?.title) || (site ? t('about.siteTitle', { site }) : t('about.title'))
+  })
+  const heroSubtitle = computed(() => localized(about.value?.hero?.subtitle))
+  const introductionText = computed(() => localized(about.value?.introduction) || brandDescription.value || t('about.introduction'))
+  const servicesTitle = computed(() => localized(about.value?.services?.title) || t('about.ourServices'))
+  const serviceItems = computed(() => {
+    const items = about.value?.services?.items
+    const configured = Array.isArray(items) ? items.map(localized).filter(Boolean) : []
+    return configured.length ? configured : [t('about.purchase'), t('about.delivery'), t('about.lookup')]
+  })
+  const contactTitle = computed(() => localized(about.value?.contact?.title) || t('about.contactUs'))
+  const contactText = computed(() => localized(about.value?.contact?.text) || t('about.contactText'))
 
   usePageSeo({
     title: () => t('nav.about'),
+    description: () => introductionText.value,
     canonicalPath: () => '/about',
   })
-
-  const aboutConfig = computed(() => appStore.config?.about || null)
-  const contactConfig = computed(() => appStore.config?.contact || null)
-
-  const resolveLocalizedText = (raw: unknown): string => {
-    if (!raw || typeof raw !== 'object') {
-      return ''
-    }
-
-    const record = raw as Record<string, unknown>
-    const lang = String(locale.value || appStore.locale || 'zh-CN')
-    const candidates = [record[lang], record['zh-CN'], record['zh-TW'], record['en-US']]
-
-    for (const candidate of candidates) {
-      if (typeof candidate === 'string' && candidate.trim() !== '') {
-        return candidate.trim()
-      }
-    }
-
-    return ''
-  }
-
-  const heroTitle = computed(() => resolveLocalizedText(aboutConfig.value?.hero?.title))
-  const heroSubtitle = computed(() => resolveLocalizedText(aboutConfig.value?.hero?.subtitle))
-  const introductionText = computed(() => resolveLocalizedText(aboutConfig.value?.introduction))
-  const servicesTitle = computed(() => resolveLocalizedText(aboutConfig.value?.services?.title))
-  const contactTitle = computed(() => resolveLocalizedText(aboutConfig.value?.contact?.title))
-  const contactText = computed(() => resolveLocalizedText(aboutConfig.value?.contact?.text))
-
-  const serviceItems = computed(() => {
-    const raw = aboutConfig.value?.services?.items
-    if (!Array.isArray(raw)) {
-      return []
-    }
-
-    return raw
-      .map((item) => resolveLocalizedText(item))
-      .filter((item) => item !== '')
-  })
-
-  const hasIntroduction = computed(() => introductionText.value !== '')
-  const hasServices = computed(() => servicesTitle.value !== '' || serviceItems.value.length > 0)
-  const hasContactLinks = computed(() => !!(contactConfig.value?.telegram || contactConfig.value?.whatsapp || contactConfig.value?.email || contactConfig.value?.support_url))
-  const hasContact = computed(() => contactTitle.value !== '' || contactText.value !== '' || hasContactLinks.value)
 
   onMounted(async () => {
     if (!appStore.config) {
@@ -67,17 +43,13 @@ export function useAbout() {
   })
 
   return {
-    contactConfig,
+    brandLogo,
     heroTitle,
     heroSubtitle,
     introductionText,
     servicesTitle,
+    serviceItems,
     contactTitle,
     contactText,
-    serviceItems,
-    hasIntroduction,
-    hasServices,
-    hasContactLinks,
-    hasContact,
   }
 }

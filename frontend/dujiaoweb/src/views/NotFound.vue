@@ -22,12 +22,6 @@
               </RouterLink>
             </Button>
             <Button variant="secondary" size="sm" as-child>
-              <RouterLink to="/notice">
-                <Bell class="opacity-70" />
-                {{ t('nav.notice') }}
-              </RouterLink>
-            </Button>
-            <Button variant="secondary" size="sm" as-child>
               <RouterLink to="/blog">
                 <BookOpen class="opacity-70" />
                 {{ t('nav.blog') }}
@@ -55,7 +49,7 @@
 
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import { ArrowLeft, Bell, BookOpen, Home, ShoppingBag } from 'lucide-vue-next'
+import { ArrowLeft, BookOpen, Home, ShoppingBag } from 'lucide-vue-next'
 import { Button } from '@/components/ui/button'
 import { useNotFound } from '../composables/useNotFound'
 

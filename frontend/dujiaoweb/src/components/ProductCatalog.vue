@@ -1,28 +1,14 @@
 <template>
   <div ref="rootRef">
     <div class="market-width">
-      <Teleport to="#market-search" :disabled="!desktop">
-        <div class="relative mb-4 w-full min-w-0 lg:mb-0 lg:max-w-md xl:max-w-xl 2xl:max-w-2xl">
-          <Search class="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-          <input
-            v-model="searchQuery"
-            type="search"
-            class="catalog-search h-10 w-full rounded-full border border-border/75 bg-card pl-10 pr-10 text-base text-foreground shadow-2xs transition-[background-color,border-color,box-shadow] placeholder:text-muted-foreground focus:border-primary/40 focus:outline-none focus:ring-2 focus:ring-primary/20 lg:h-9 lg:border-foreground/15 lg:bg-card/70 lg:text-sm lg:shadow-none lg:focus:bg-card"
-            :placeholder="t('products.searchBoxPlaceholder')"
-            :aria-label="t('products.searchPlaceholder')"
-            @keydown.enter="onSearch"
-          />
-          <button
-            v-if="searchQuery"
-            type="button"
-            class="absolute inset-y-0 right-3 flex items-center text-muted-foreground transition-colors hover:text-foreground"
-            :aria-label="t('products.clearFilters')"
-            @click="clearSearch"
-          >
-            <X class="h-4 w-4" />
-          </button>
-        </div>
-      </Teleport>
+      <MarketSearch
+        v-model="searchQuery"
+        :placeholder="t('products.searchBoxPlaceholder')"
+        :label="t('products.searchPlaceholder')"
+        :clear-label="t('products.clearFilters')"
+        @submit="onSearch"
+        @clear="clearSearch"
+      />
 
       <div class="mb-3.5 flex items-start justify-between gap-2 sm:mb-4 sm:gap-4">
         <div class="min-w-0 flex-1">
@@ -198,12 +184,12 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { useMediaQuery } from '@vueuse/core'
+import MarketSearch from './market/MarketSearch.vue'
 import MarketCategories from './market/MarketCategories.vue'
 import { useMarketPrice } from '../composables/useMarketPrice'
 import { amountToCents } from '../utils/money'
 import { useI18n } from 'vue-i18n'
-import { ArrowUpDown, ChevronDown, ChevronRight, ListTree, Search, X } from 'lucide-vue-next'
+import { ArrowUpDown, ChevronDown, ChevronRight, ListTree } from 'lucide-vue-next'
 import { getImageUrl } from '../utils/image'
 import { useLocalized } from '../composables/useProduct'
 import { useProductList } from '../composables/useProductList'
@@ -264,7 +250,6 @@ const {
 
 const groups = useProductListGroups(products, categoryMap)
 
-const desktop = useMediaQuery('(min-width: 1024px)')
 const directoryMobileOpen = ref(false)
 const onSelectCategory = (id: number | null) => {
   selectCategory(id)
@@ -309,7 +294,6 @@ onUnmounted(cleanup)
 </script>
 
 <style scoped>
-.catalog-search::-webkit-search-cancel-button { display: none; }
 .shelf { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; gap: 20px; }
 .results { min-width: 0; }
 .results[aria-busy=true] > *:not([aria-hidden]) {

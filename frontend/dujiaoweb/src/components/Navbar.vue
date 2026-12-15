@@ -16,9 +16,8 @@
         <router-link :to="isListMode ? '/' : '/products'" class="nav-link" :class="{ current: browsing }">
           {{ t('nav.products') }}
         </router-link>
-        <router-link v-if="noticeEnabled" to="/notice" class="nav-link" active-class="current">{{ t('nav.notice') }}</router-link>
         <template v-for="item in directLinks" :key="item.key">
-          <router-link v-if="item.type === 'route'" :to="item.path" class="nav-link" active-class="current" :title="item.label">
+          <router-link v-if="item.type === 'route'" :to="item.path" class="nav-link" :class="{ 'help-link': item.key === 'blog' }" active-class="current" :title="item.label">
             {{ item.label }}
           </router-link>
           <a v-else :href="item.path" :target="item.target" rel="noopener noreferrer" class="nav-link" :title="item.label">
@@ -37,7 +36,7 @@
         </Popover>
       </div>
 
-      <!-- 搜索由商品列表挂载并居中撑开，无搜索栏的页面自动收起。 -->
+      <!-- 商品和帮助列表共用搜索位置，无搜索栏的页面自动收起。 -->
       <div id="market-search" class="hidden min-w-0 flex-1 empty:hidden lg:flex lg:justify-center"></div>
 
       <div class="ml-auto flex shrink-0 items-center gap-1 xl:gap-1.5">
@@ -66,7 +65,7 @@
           </PopoverTrigger>
           <PopoverContent align="end" class="max-h-[75dvh] w-64 overflow-y-auto rounded-2xl p-3">
             <template v-if="!desktop">
-              <MarketNavLinks :items="secondaryNavItems" @navigate="settingsOpen = false" />
+              <MarketNavLinks :items="extraLinks" @navigate="settingsOpen = false" />
               <Button v-if="userAuthStore.isAuthenticated" variant="ghost" class="h-11 w-full justify-start text-destructive"
                 @click="logout">
                 <LogOut />{{ t('navbar.logout') }}
@@ -135,14 +134,14 @@ const appStore = useAppStore()
 const cartStore = useCartStore()
 const userAuthStore = useUserAuthStore()
 const { theme, toggleTheme } = useTheme()
-const { isListMode, noticeEnabled, secondaryNavItems } = useNavConfig()
+const { isListMode, secondaryNavItems } = useNavConfig()
 
 const desktop = useMediaQuery('(min-width: 1024px)')
 const wide = useMediaQuery('(min-width: 1200px)')
 const browsing = computed(() => ['home', 'products', 'category-products', 'product-detail'].includes(String(route.name)))
-// 商品和公告优先展示，其余位置按后台顺序分配，同时为居中搜索栏保留舒展空间。
+// 通知在首页横幅下展示，桌面和手机菜单共用其余入口。
 const extraLinks = computed(() => secondaryNavItems.value.filter(item => item.key !== 'notice'))
-const slots = computed(() => (wide.value ? 3 : 2) - Number(noticeEnabled.value))
+const slots = computed(() => wide.value ? 3 : 2)
 const directLinks = computed(() => extraLinks.value.slice(0, slots.value))
 const overflowLinks = computed(() => extraLinks.value.slice(slots.value))
 
@@ -231,7 +230,9 @@ onUnmounted(() => {
   color: var(--ui-text-primary);
   background: color-mix(in srgb, var(--ui-bg-elevated) 50%, transparent);
 }
-.nav-link.current {
+/* 通知和教程共用详情路由，仅在教程中选中帮助中心。 */
+.nav-link.current,
+.market-store:has(.help-article) .nav-link.help-link {
   color: var(--market-green);
   background: color-mix(in srgb, var(--ui-bg-elevated) 70%, transparent);
   font-weight: 600;

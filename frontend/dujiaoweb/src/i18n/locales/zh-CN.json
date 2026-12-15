@@ -48,8 +48,8 @@
   "nav": {
     "home": "首页",
     "products": "商品中心",
-    "blog": "博客",
-    "notice": "公告",
+    "blog": "帮助中心",
+    "notice": "通知",
     "about": "关于"
   },
   "vault": {
@@ -130,7 +130,6 @@
     "qq": "QQ 号",
     "wechat": "微信号",
     "copyAccount": "复制{label}",
-    "rights": "保留所有权利",
     "terms": "服务条款",
     "privacy": "隐私政策",
     "email": "邮箱",
@@ -230,22 +229,23 @@
     "quickBuy": "购买"
   },
   "blog": {
-    "subtitle": "最新文章和动态",
+    "subtitle": "使用手册、操作教程与常见问题",
     "readMore": "阅读更多",
-    "empty": "暂无文章",
-    "searchPlaceholder": "搜索文章标题...",
+    "empty": "暂无帮助文章",
+    "searchPlaceholder": "搜索教程或问题标题",
     "searchClear": "清除",
-    "noResults": "没有找到匹配的文章",
+    "noResults": "没有找到相关教程，试试其他关键词",
     "relatedProducts": "相关商品"
   },
   "blogDetail": {
-    "backToBlog": "返回博客列表",
-    "backToNotice": "返回公告列表",
+    "outline": "本文目录",
+    "backToBlog": "返回帮助中心",
+    "backToNotice": "返回通知列表",
     "notFound": "文章不存在"
   },
   "notice": {
-    "subtitle": "重要公告和通知",
-    "empty": "暂无公告"
+    "subtitle": "商城服务与商品更新",
+    "empty": "暂无通知"
   },
   "announcement": {
     "close": "关闭",
@@ -254,15 +254,17 @@
   },
   "about": {
     "title": "关于我们",
-    "subtitle": "了解Dujiao-Next",
-    "introduction": "Dujiao-Next（D&N）是一家专业的在线工作室，致力于为客户提供优质的产品和服务。我们以创新、专业、高效为核心价值观，不断追求卓越，为客户创造价值。",
-    "ourServices": "我们的服务",
-    "service1": "优质商品推荐与销售",
-    "service2": "专业的售前咨询服务",
-    "service3": "快速响应的客户支持",
-    "service4": "定期更新的产品信息",
-    "contactUs": "联系我们",
-    "contactText": "如果您对我们的产品或服务有任何疑问，欢迎通过以下方式联系我们："
+    "siteTitle": "关于 {site}",
+    "introduction": "我们提供 AI 会员、旅行 eSIM、手机卡和云存储等产品与服务。你可以在商城挑选套餐、在线下单、跟踪交付进度，也可以在帮助中心查看使用教程。",
+    "ourServices": "购买与交付",
+    "purchase": "下单前，请在商品详情中确认适用地区、有效期和激活方式。",
+    "delivery": "付款后，打开订单详情即可领取自动发货的商品，或查看人工处理进度。",
+    "lookup": "登录购买后可在「我的订单」查看记录。游客请用下单邮箱和订单密码查单。",
+    "contactUs": "官方客服",
+    "contactText": "不确定套餐是否适用，可以先咨询客服。遇到扣款后未发货、激活失败等问题，请私信客服，提供订单号和问题截图。",
+    "groupTitle": "售后交流群",
+    "groupText": "群里可以交流设备设置、激活步骤和使用技巧。请勿在群里公开订单号、卡密、密码或验证码。",
+    "groupNumber": "售后 QQ 群号"
   },
   "navbar": {
     "preferences": "外观与语言",
@@ -1780,7 +1782,7 @@
     "quantity": "购买数量",
     "notFound": "商品不存在",
     "backToProducts": "返回商品列表",
-    "relatedPosts": "相关文章",
+    "relatedPosts": "相关教程",
     "deliveryReassurance": "付款成功后，兑换码即时送达订单页与邮箱，凭证仅你本人可见。",
     "deliveryReassuranceManual": "付款成功后由人工为你处理，处理进度与结果会同步到订单页与邮箱。",
     "loginToBuy": "登录后购买",

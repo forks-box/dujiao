@@ -401,28 +401,24 @@
           </div>
         </div>
 
-        <!-- 底部版权与条款 -->
-        <div class="flex flex-col items-center justify-between gap-3 pt-6 text-xs text-muted-foreground sm:flex-row">
-          <span class="text-center sm:text-left">&copy; {{ currentYear }} {{ brandSiteName }}. {{ t('footer.rights') }}</span>
-
-          <div class="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 sm:justify-end">
-            <RouterLink to="/privacy" class="transition-colors hover:text-foreground">
-              {{ t('footer.privacy') || 'Privacy Policy' }}
-            </RouterLink>
-            <RouterLink to="/terms" class="transition-colors hover:text-foreground">
-              {{ t('footer.terms') || 'Terms of Service' }}
-            </RouterLink>
-            <a
-              v-for="link in footerLinks"
-              :key="link.name"
-              :href="link.url || 'javascript:void(0)'"
-              :target="link.url ? '_blank' : undefined"
-              rel="noopener noreferrer"
-              class="transition-colors hover:text-foreground"
-            >
-              {{ link.name }}
-            </a>
-          </div>
+        <!-- 底部条款与自定义链接 -->
+        <div class="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 pt-6 text-xs text-muted-foreground sm:justify-end">
+          <RouterLink to="/privacy" class="transition-colors hover:text-foreground">
+            {{ t('footer.privacy') || 'Privacy Policy' }}
+          </RouterLink>
+          <RouterLink to="/terms" class="transition-colors hover:text-foreground">
+            {{ t('footer.terms') || 'Terms of Service' }}
+          </RouterLink>
+          <a
+            v-for="link in footerLinks"
+            :key="link.name"
+            :href="link.url || 'javascript:void(0)'"
+            :target="link.url ? '_blank' : undefined"
+            rel="noopener noreferrer"
+            class="transition-colors hover:text-foreground"
+          >
+            {{ link.name }}
+          </a>
         </div>
       </div>
     </footer>
@@ -473,7 +469,6 @@ const userAuthStore = useUserAuthStore()
 const { theme, toggleTheme } = useTheme()
 const { isListMode, primaryNavItems, secondaryNavItems } = useNavConfig()
 const {
-  currentYear,
   brandSiteName,
   brandInitial,
   brandLogo,

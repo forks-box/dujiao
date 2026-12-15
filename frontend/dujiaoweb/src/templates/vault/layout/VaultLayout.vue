@@ -130,8 +130,7 @@
           <a v-for="link in footerLinks" :key="link.name" :href="link.url || 'javascript:void(0)'" :target="link.url ? '_blank' : undefined" rel="noopener noreferrer" class="flex items-center gap-[7px] py-[5px] text-[14.5px] text-muted-foreground hover:text-primary">{{ link.name }}</a>
         </div>
       </div>
-      <div class="mx-auto flex w-full max-w-[1180px] flex-wrap items-center justify-between gap-3.5 border-t px-6 pb-[30px] pt-[18px] text-[13.5px] text-muted-foreground">
-        <span>© {{ year }} {{ brandName }}</span>
+      <div class="mx-auto w-full max-w-[1180px] border-t px-6 pb-[30px] pt-[18px] text-right text-[13.5px] text-muted-foreground">
         <span>简体中文 · 繁體 · English</span>
       </div>
     </footer>
@@ -176,8 +175,6 @@ const langOpen = ref(false)
 const moreOpen = ref(false)
 const langEl = ref<HTMLElement | null>(null)
 const moreEl = ref<HTMLElement | null>(null)
-
-const year = new Date().getFullYear()
 
 const brandName = computed(() => String(appStore.config?.brand?.site_name || '').trim() || 'D&J Studio')
 const brandLogo = computed(() => {

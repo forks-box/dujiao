@@ -27,7 +27,7 @@
       <!-- classic 模板 / 分销控制台 -->
       <template v-else>
         <Navbar v-if="showStoreNav" />
-        <component :is="isAuthPage ? AuthLayout : 'main'" class="flex-1" :class="showStoreNav ? 'pb-14 lg:pb-0' : ''">
+        <component :is="isAuthPage ? AuthLayout : 'main'" class="flex-1">
           <ErrorBoundary>
             <RouterView v-slot="{ Component }">
               <Transition name="page-fade" mode="out-in">
@@ -141,6 +141,15 @@ watch(() => appStore.config?.storefront_template, (value) => rememberTemplate(va
 .market-store .market-width {
   width: min(94%, var(--market-width));
   margin-inline: auto;
+}
+/* 固定底栏的空间留在页脚末尾，商品页同时避开浮动购买条。 */
+@media (width < 64rem) {
+  .market-store > footer {
+    padding-bottom: calc(3.5rem + env(safe-area-inset-bottom, 0px));
+  }
+  .market-store:has(.purchase-bar) > footer {
+    padding-bottom: calc(3.5rem + env(safe-area-inset-bottom, 0px) + 4rem);
+  }
 }
 .market-store .theme-float {
   box-shadow: 0 0 0 1px color-mix(in srgb, var(--ui-border) 68%, transparent), 0 2px 6px #211c1005;
