@@ -1,5 +1,5 @@
 <template>
-  <div class="product-detail-page min-h-screen bg-background pb-16 pt-20 text-foreground">
+  <div class="product-detail-page min-h-screen bg-background pb-16 pt-[var(--market-page-top,6.75rem)] text-foreground">
     <div class="market-width max-w-6xl">
       <!-- Loading Skeleton -->
       <div v-if="loading" class="space-y-6" aria-hidden="true">

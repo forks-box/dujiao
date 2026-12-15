@@ -6,9 +6,9 @@ import { getImageUrl } from '../utils/image'
 import { getLocalizedText } from '../utils/resellerSiteConfig'
 
 /**
- * 站点页脚与品牌共享配置（classic Footer 与 atelier Layout 共用）。
+ * 站点页脚与品牌共享配置（三套模板共用）。
  *
- * 统一从 appStore.config 解析品牌名称/Logo/简介、快捷导航、联系方式与自定义页脚链接，
+ * 统一解析品牌名称/Logo/简介、快捷导航、联系方式与自定义页脚链接，
  * 避免各模板各自复制解析逻辑导致新增配置项时漏改。
  */
 
@@ -34,6 +34,11 @@ export interface UseFooterConfigOptions {
   /** 是否在快捷链接中包含公告入口（默认 false，保持 classic 既有展示） */
   includeNotice?: boolean
 }
+
+const mainContactAccounts = [
+  { label: 'footer.qq', value: (import.meta.env.VITE_CONTACT_QQ || '').trim() },
+  { label: 'footer.wechat', value: (import.meta.env.VITE_CONTACT_WECHAT || '').trim() },
+].filter(account => account.value)
 
 export const useFooterConfig = (options: UseFooterConfigOptions = {}) => {
   const appStore = useAppStore()
@@ -63,10 +68,16 @@ export const useFooterConfig = (options: UseFooterConfigOptions = {}) => {
     return ''
   })
 
-  const contact = computed(() => config.value?.contact as FooterContact | undefined)
+  // 主站使用构建时配置的公开账号，分销子站仍使用自己的联系方式。
+  const contactAccounts = computed(() => config.value && !appStore.isResellerTenant ? mainContactAccounts : [])
+  const contact = computed<FooterContact | undefined>(() => {
+    const links = config.value?.contact
+    if (appStore.isResellerTenant) return links
+    return { email: links?.email, support_url: links?.support_url }
+  })
 
   const hasContact = computed(() => Boolean(
-    contact.value?.telegram || contact.value?.whatsapp || contact.value?.email || contact.value?.support_url
+    contactAccounts.value.length || contact.value?.telegram || contact.value?.whatsapp || contact.value?.email || contact.value?.support_url
   ))
 
   const quickLinks = computed<FooterQuickLink[]>(() => {
@@ -107,6 +118,7 @@ export const useFooterConfig = (options: UseFooterConfigOptions = {}) => {
     brandLogo,
     brandDescription,
     contact,
+    contactAccounts,
     hasContact,
     quickLinks,
     footerLinks,

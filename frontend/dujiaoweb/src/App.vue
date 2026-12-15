@@ -86,10 +86,18 @@ watch(() => appStore.config?.storefront_template, (value) => rememberTemplate(va
 
 <style>
 .market-store {
-  --market-width: 1240px;
+  --market-width: clamp(1240px, 86vw, 1720px);
+  --market-header-height: 3.5rem;
+  --market-header-gap: clamp(0.75rem, 1vw, 1rem);
+  --market-page-top: calc(var(--market-header-height) + var(--market-header-gap));
   --market-green: #176b58;
   --market-tint: #e2f0e9;
   font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", "PingFang SC", "Microsoft YaHei", sans-serif;
+}
+@media (min-width: 640px) {
+  .market-store {
+    --market-header-height: 4rem;
+  }
 }
 :root:not(.dark) .market-store {
   --ui-bg-page: #f8f8f5;

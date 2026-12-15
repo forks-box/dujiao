@@ -127,6 +127,9 @@
     "description": "Professional online studio providing quality products and services.",
     "quickLinks": "Quick Links",
     "contact": "Contact Us",
+    "qq": "QQ ID",
+    "wechat": "WeChat ID",
+    "copyAccount": "Copy {label}",
     "rights": "All rights reserved",
     "terms": "Terms of Service",
     "privacy": "Privacy Policy",
@@ -314,6 +317,9 @@
     "contactText": "If you have any questions about our products or services, please feel free to contact us via:"
   },
   "navbar": {
+    "preferences": "Appearance and language",
+    "light": "Light",
+    "dark": "Dark",
     "cart": "Cart",
     "login": "Login",
     "personalCenter": "Personal Center",
