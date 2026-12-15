@@ -20,7 +20,7 @@ defineProps<{ title?: string }>()
   --ui-radius-md: var(--trade-radius);
   --ui-radius-lg: var(--trade-radius);
   --ui-radius-xl: var(--trade-radius);
-  max-width: 75rem;
+  --trade-aside-width: clamp(20rem, 28vw, 26rem);
   padding-block: var(--market-page-top, 6rem) 3rem;
   overflow-wrap: anywhere;
 }
@@ -86,7 +86,13 @@ defineProps<{ title?: string }>()
 .trade-breakdown dt { color: var(--ui-text-muted); }
 .trade-breakdown dd { font-variant-numeric: tabular-nums; text-align: right; margin-left: auto; }
 @media (min-width: 64rem) {
-  .trade-grid { grid-template-columns: minmax(0, 1fr) clamp(320px, 30vw, 360px); }
+  .trade-grid { grid-template-columns: minmax(0, 1fr) var(--trade-aside-width); }
+  .trade-panel > .trade-title:first-child,
+  .trade-panel > .trade-row:first-child > h2 {
+    display: flex;
+    align-items: center;
+    min-height: 40px;
+  }
   .trade-aside { position: sticky; top: var(--market-page-top, 6rem); }
 }
 @media (max-width: 639px) {

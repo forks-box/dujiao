@@ -1,81 +1,82 @@
-<template>
-  <ol
-    class="flex min-w-0 list-none items-center gap-2 max-sm:w-full"
-    :class="plain ? '' : 'rounded-2xl border bg-card/80 p-4 backdrop-blur'"
-    :aria-label="t('checkoutSteps.label')"
-  >
-    <template v-for="(step, idx) in steps" :key="step.key">
-      <li
-        class="flex items-center gap-2"
-        :class="idx === 0 ? '' : 'flex-1'"
-        :aria-current="step.status === 'current' ? 'step' : undefined"
-      >
-        <div
-          v-if="idx > 0"
-          aria-hidden="true"
-          class="flex-1 h-0.5 rounded-full transition-colors"
-          :class="step.status === 'upcoming' ? 'bg-foreground/15' : plain ? 'bg-foreground' : 'bg-primary'"
-        ></div>
-        <div class="flex items-center gap-1.5 shrink-0">
-          <span
-            class="w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold border-2 transition-colors"
-            :class="step.status === 'upcoming'
-              ? 'border-foreground/15 bg-card/60 text-muted-foreground'
-              : plain ? 'border-transparent bg-foreground text-background' : 'border-transparent bg-primary text-primary-foreground'"
-          >
-            <Check v-if="step.status === 'done'" class="w-3.5 h-3.5" :stroke-width="3" />
-            <span v-else>{{ idx + 1 }}</span>
-          </span>
-          <span
-            class="text-[11px] font-medium min-[400px]:text-xs sm:text-sm"
-            :class="[step.status !== 'upcoming' ? 'text-foreground' : 'text-muted-foreground',
-              step.status !== 'current' && 'max-[360px]:sr-only']"
-          >
-            {{ step.label }}
-          </span>
-        </div>
-      </li>
-    </template>
-  </ol>
-</template>
-
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { Check } from 'lucide-vue-next'
+import { Check, ClipboardCheck, CreditCard, ShoppingBag } from 'lucide-vue-next'
 
-type StepKey = 'cart' | 'checkout' | 'payment'
-type StepStatus = 'done' | 'current' | 'upcoming'
+const phases = [
+  { key: 'cart', label: 'cart.title', icon: ShoppingBag },
+  { key: 'checkout', label: 'trade.confirmOrder', icon: ClipboardCheck },
+  { key: 'payment', label: 'trade.pay', icon: CreditCard },
+] as const
 
-const props = withDefaults(
-  defineProps<{
-    currentStep: StepKey
-    stepKeys?: StepKey[]
-    // 默认模板用：去掉外框，完成态用墨色而非主题色
-    plain?: boolean
-  }>(),
-  {
-    stepKeys: () => ['cart', 'checkout', 'payment'],
-  },
-)
-
+const props = defineProps<{
+  currentStep: typeof phases[number]['key']
+  skipCart?: boolean
+}>()
 const { t } = useI18n()
-
-const steps = computed(() => {
-  const activeIdx = props.stepKeys.indexOf(props.currentStep)
-  if (activeIdx < 0 && import.meta.env.DEV) {
-    const brandWarn = (globalThis as any).console?.warn?.bind(console)
-    brandWarn?.(`[CheckoutSteps] currentStep "${props.currentStep}" not found in stepKeys`, props.stepKeys)
-  }
-  return props.stepKeys.map((key, idx) => {
-    const status: StepStatus = activeIdx < 0
-      ? 'upcoming'
-      : idx < activeIdx
-        ? 'done'
-        : idx === activeIdx
-          ? 'current'
-          : 'upcoming'
-    return { key, label: t(key === 'payment' ? 'trade.pay' : key === 'checkout' ? 'trade.confirmOrder' : 'cart.title'), status }
-  })
-})
+const steps = computed(() => props.skipCart ? phases.slice(1) : phases)
+const current = computed(() => steps.value.findIndex(step => step.key === props.currentStep))
 </script>
+
+<template>
+  <ol class="purchase-steps" :aria-label="t('checkoutSteps.label')">
+    <li v-for="(step, index) in steps" :key="step.key" class="purchase-phase"
+      :class="{ completed: index < current }" :aria-current="index === current ? 'step' : undefined">
+      <span class="phase-icon">
+        <component :is="index < current ? Check : step.icon" class="size-5 lg:size-[22px]" aria-hidden="true" />
+      </span>
+      <div class="min-w-0">
+        <component :is="index === current ? 'h1' : 'span'" class="block text-[13px] font-semibold sm:text-base lg:text-lg">
+          {{ t(step.label) }}
+        </component>
+        <p class="mt-0.5 hidden text-[13px] text-muted-foreground lg:block">{{ t(`checkoutSteps.${step.key}`) }}</p>
+      </div>
+    </li>
+  </ol>
+</template>
+
+<style scoped>
+.purchase-steps {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  width: 100%;
+  overflow: hidden;
+  background: var(--ui-bg-elevated);
+  border: 1px solid var(--ui-border);
+  border-radius: var(--trade-radius);
+}
+.purchase-phase {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 18px;
+  color: var(--ui-text-muted);
+}
+.purchase-phase + .purchase-phase { border-inline-start: 1px solid var(--ui-border); }
+.phase-icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  border-radius: var(--trade-radius);
+  background: var(--ui-bg-soft);
+}
+.purchase-phase[aria-current] {
+  background: color-mix(in srgb, var(--market-green) 8%, var(--ui-bg-elevated));
+  color: var(--market-green);
+  box-shadow: inset 0 -3px var(--market-green);
+}
+[aria-current] .phase-icon { background: var(--market-green); color: var(--ui-bg-elevated); }
+.completed .phase-icon { color: var(--market-green); background: var(--market-tint); }
+@media (width < 64rem) {
+  .purchase-phase { padding: 12px 4px; gap: 7px; }
+  .phase-icon { width: 34px; height: 34px; }
+}
+@media (width < 40rem) {
+  .purchase-phase { flex-direction: column; gap: 4px; text-align: center; }
+  .phase-icon { width: 30px; height: 30px; border-radius: 9px; }
+}
+</style>

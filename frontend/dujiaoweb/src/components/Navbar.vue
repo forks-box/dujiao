@@ -36,18 +36,22 @@
         </Popover>
       </div>
 
-      <!-- 商品和帮助列表共用搜索位置，无搜索栏的页面自动收起。 -->
-      <div id="market-search" class="hidden min-w-0 flex-1 empty:hidden lg:flex lg:justify-center"></div>
+      <!-- 列表页把自己的搜索框传送到这里，交易页回车后进入商品搜索结果。 -->
+      <div id="market-search" class="hidden min-w-0 flex-1 lg:flex lg:justify-center">
+        <MarketSearch v-if="desktop && (browsing || orderPage || purchasePage)" v-model="keyword" fallback
+          :placeholder="t('products.searchBoxPlaceholder')" :label="t('products.searchPlaceholder')"
+          :clear-label="t('products.clearFilters')" @submit="searchProducts" @clear="keyword = ''" />
+      </div>
 
       <div class="ml-auto flex shrink-0 items-center gap-1 xl:gap-1.5">
-        <router-link :class="{ 'bg-primary/10 text-primary': ['guest-orders', 'guest-order-detail', 'personal-center-orders', 'order-detail'].includes(String(route.name)) }"
+        <router-link :class="{ 'bg-primary/10 text-primary': orderPage }"
           :to="userAuthStore.isAuthenticated ? '/me/orders' : '/guest/orders'"
-          class="flex min-h-10 items-center gap-1.5 rounded-full px-2.5 text-sm font-medium text-ink-secondary transition-colors hover:bg-card/60 hover:text-foreground lg:mr-0.5 lg:px-3">
+          class="flex h-10 items-center gap-1.5 rounded-full px-2.5 text-sm font-medium lg:h-9 transition-colors hover:bg-card/60 hover:text-foreground lg:mr-0.5 lg:px-3">
           <ClipboardList class="hidden size-4 lg:block" aria-hidden="true" />
           {{ userAuthStore.isAuthenticated ? t('personalCenter.tabs.orders') : t('navbar.guestOrders') }}
         </router-link>
 
-        <Button v-if="desktop || ['cart', 'checkout', 'payment', 'product-detail'].includes(String(route.name))" as-child variant="ghost" size="icon" class="relative size-9 rounded-full border border-foreground/10 bg-card/60 hover:bg-card [&_svg]:size-[18px]">
+        <Button as-child variant="ghost" size="icon" class="relative size-10 lg:size-9 rounded-full border border-foreground/10 bg-card/60 hover:bg-card [&_svg]:size-[18px]">
           <router-link to="/cart" active-class="!border-primary/40 !bg-primary/10 !text-primary" :title="t('navbar.cart')">
             <ShoppingBag aria-hidden="true" />
             <span class="sr-only">{{ t('navbar.cart') }}</span>
@@ -115,7 +119,7 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { useMediaQuery } from '@vueuse/core'
 import { useI18n } from 'vue-i18n'
 import { useAppStore } from '../stores/app'
@@ -127,10 +131,12 @@ import { useNavConfig } from '../composables/useNavConfig'
 import { Check, ChevronDown, ClipboardList, LogOut, Menu, Moon, Origami, ShoppingBag, SlidersHorizontal, Sun, User } from 'lucide-vue-next'
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import MarketSearch from './market/MarketSearch.vue'
 import MarketNavLinks from './market/MarketNavLinks.vue'
 
 const { t } = useI18n()
 const route = useRoute()
+const router = useRouter()
 const appStore = useAppStore()
 const cartStore = useCartStore()
 const userAuthStore = useUserAuthStore()
@@ -140,6 +146,16 @@ const { isListMode, secondaryNavItems } = useNavConfig()
 const desktop = useMediaQuery('(min-width: 1024px)')
 const wide = useMediaQuery('(min-width: 1200px)')
 const browsing = computed(() => ['home', 'products', 'category-products', 'product-detail'].includes(String(route.name)))
+const orderPage = computed(() => ['guest-orders', 'guest-order-detail', 'personal-center-orders', 'order-detail'].includes(String(route.name)))
+const purchasePage = computed(() => ['cart', 'checkout', 'payment'].includes(String(route.name)))
+const keyword = ref('')
+function searchProducts() {
+  const q = keyword.value.trim()
+  if (!q) return
+  router.push({ path: isListMode.value ? '/' : '/products', query: { q } })
+  keyword.value = ''
+}
+
 // 通知在首页横幅下展示，桌面和手机菜单共用其余入口。
 const extraLinks = computed(() => secondaryNavItems.value.filter(item => item.key !== 'notice'))
 const slots = computed(() => wide.value ? 3 : 2)
@@ -223,11 +239,13 @@ onUnmounted(() => {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  padding: 0.4375rem 0.875rem;
+  height: 2.25rem;
+  line-height: 2.25rem;
+  padding-inline: .875rem;
   border-radius: 9999px;
   color: var(--ui-text-secondary);
   font-size: 13.5px;
-  font-weight: 500;
+  font-weight: 550;
   transition: color var(--ui-duration-fast) var(--ui-ease-out), background-color var(--ui-duration-fast) var(--ui-ease-out), box-shadow var(--ui-duration-fast) var(--ui-ease-out);
 }
 .nav-link:hover, .nav-link[aria-expanded="true"] {
@@ -239,7 +257,6 @@ onUnmounted(() => {
 .market-store:has(.help-article) .nav-link.help-link {
   color: var(--market-green);
   background: color-mix(in srgb, var(--ui-bg-elevated) 70%, transparent);
-  font-weight: 600;
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--market-green) 18%, transparent);
 }
 </style>

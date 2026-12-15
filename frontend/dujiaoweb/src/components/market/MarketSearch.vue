@@ -3,14 +3,14 @@ import { useMediaQuery } from '@vueuse/core'
 import { Search, X } from 'lucide-vue-next'
 
 const query = defineModel<string>({ required: true })
-defineProps<{ placeholder: string; label?: string; clearLabel: string }>()
+defineProps<{ placeholder: string; label?: string; clearLabel: string; fallback?: boolean }>()
 const emit = defineEmits<{ submit: []; clear: [] }>()
 const desktop = useMediaQuery('(min-width: 1024px)')
 </script>
 
 <template>
-  <Teleport to="#market-search" :disabled="!desktop">
-    <div class="relative mb-4 w-full min-w-0 lg:mb-0 lg:max-w-md xl:max-w-xl 2xl:max-w-2xl">
+  <Teleport to="#market-search" :disabled="!desktop || fallback">
+    <div :class="{ 'fallback-search': fallback }" class="relative mb-4 w-full min-w-0 lg:mb-0 lg:max-w-md xl:max-w-xl 2xl:max-w-2xl">
       <Search class="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
       <input
         v-model="query"
@@ -35,5 +35,6 @@ const desktop = useMediaQuery('(min-width: 1024px)')
 </template>
 
 <style scoped>
+.fallback-search:not(:only-child) { display: none; }
 .catalog-search::-webkit-search-cancel-button { display: none; }
 </style>

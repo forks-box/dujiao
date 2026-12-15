@@ -121,6 +121,9 @@
     "next": "Next page"
   },
   "checkoutSteps": {
+    "cart": "Review items and quantities",
+    "checkout": "Enter details and choose how to pay",
+    "payment": "Pay and view your order",
     "label": "Checkout progress"
   },
   "footer": {
@@ -1224,6 +1227,10 @@
     }
   },
   "trade": {
+    "productInfo": "Product",
+    "actions": "Action",
+    "lookupHelp": "Order lookup help",
+    "lookupHint": "Use the order password you set at checkout. Only orders matching both the email and password will appear.",
     "cashier": "Payment",
     "verify": "Verify order",
     "verifyView": "Verify and view order",

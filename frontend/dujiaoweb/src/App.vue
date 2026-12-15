@@ -159,16 +159,7 @@ watch(() => appStore.config?.storefront_template, (value) => rememberTemplate(va
 .market-store > main > .bg-background {
   background-color: transparent;
 }
-/* 交易页使用和正文对齐的页头与页脚，移动操作条替代底部导航。 */
-.market-store:has(.trade-page) .market-width {
-  max-width: 75rem;
-}
-.market-store:has(.trade-page) > footer > .market-width {
-  padding-block: 17px;
-}
-@media (width < 40rem) {
-  .market-store:has(.trade-page) .market-width { width: calc(100% - 28px); }
-}
+/* 操作条只替换移动端底栏，所有页面沿用同一套导航和页宽。 */
 @media (width < 64rem) {
   .market-store:has(.store-tabs) > footer {
     padding-bottom: calc(3.5rem + env(safe-area-inset-bottom, 0px));

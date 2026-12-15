@@ -12,12 +12,12 @@ const { auth, authError, viewState, order, handleAuthSubmit, clearAuth, handleDo
 </script>
 
 <template>
-  <TradeLayout :title="viewState === 'auth' ? undefined : t('orderDetail.title')">
+  <TradeLayout :title="viewState === 'auth' ? t('trade.verify') : t('orderDetail.title')">
     <template v-if="viewState !== 'auth'" #actions>
       <RouterLink class="trade-link" to="/guest/orders"><ArrowLeft />{{ t('guestOrderDetail.backSearch') }}</RouterLink>
     </template>
     <GuestAuthForm v-if="viewState === 'auth'" v-model:email="auth.email" v-model:password="auth.order_password"
-      :title="t('trade.verify')" :hint="t('guestOrderDetail.authHint')"
+      :hint="t('guestOrderDetail.authHint')"
       :error="authError === t('guestOrderDetail.authRequired') ? '' : authError"
       :submit-label="t('trade.verifyView')" @submit="handleAuthSubmit">
       <template #links>

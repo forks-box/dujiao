@@ -121,6 +121,9 @@
     "next": "下一頁"
   },
   "checkoutSteps": {
+    "cart": "核對商品規格和數量",
+    "checkout": "填寫購買資料，選擇付款方式",
+    "payment": "付款並查看訂單",
     "label": "購買流程進度"
   },
   "footer": {
@@ -1224,6 +1227,10 @@
     }
   },
   "trade": {
+    "productInfo": "商品資訊",
+    "actions": "操作",
+    "lookupHelp": "查單說明",
+    "lookupHint": "請使用下單時設定的訂單密碼。只會顯示電子郵件與訂單密碼都相符的訂單。",
     "cashier": "收銀台",
     "verify": "驗證訂單",
     "verifyView": "驗證並查看訂單",

@@ -25,8 +25,8 @@ async function search() {
 </script>
 
 <template>
-  <TradeLayout :title="searched ? t('navbar.guestOrders') : undefined">
-    <template v-if="searched" #actions>
+  <TradeLayout :title="t('navbar.guestOrders')">
+    <template v-if="searched || hasSavedAuth" #actions>
       <button type="button" class="trade-link" @click="clearSaved">{{ t('guestOrders.clearSaved') }}</button>
     </template>
     <div v-if="loading && !searched && !submitting" class="trade-stack" role="status" :aria-label="t('guestOrders.searching')">
@@ -34,14 +34,13 @@ async function search() {
       <div class="theme-skeleton h-44 rounded-xl"></div>
     </div>
     <GuestAuthForm v-else-if="!searched" v-model:email="email" v-model:password="orderPassword"
-      :title="t('navbar.guestOrders')" :hint="t('guestOrders.tip')" :submit-label="t('guestOrders.search')"
+      :hint="t('guestOrders.tip')" :submit-label="t('guestOrders.search')"
       :error="error" :loading="loading" @submit="search">
       <FormField v-slot="{ id }" :label="t('guestOrders.orderNoPlaceholder')">
         <Input :id="id" v-model="orderNo" type="text" autocomplete="off" :placeholder="t('trade.optionalOrder')" />
       </FormField>
       <template #links>
         <RouterLink to="/me/orders" class="trade-link">{{ t('trade.memberOrders') }}<ChevronRight /></RouterLink>
-        <button v-if="hasSavedAuth" type="button" class="trade-link" @click="clearSaved">{{ t('guestOrders.clearSaved') }}</button>
       </template>
     </GuestAuthForm>
     <div v-else class="trade-stack">

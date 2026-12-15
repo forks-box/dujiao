@@ -58,16 +58,15 @@ void guestTurnstileRef
 </script>
 
 <template>
-  <TradeLayout :title="t('trade.confirmOrder')">
-    <template v-if="cartItems.length" #actions>
-      <CheckoutSteps plain current-step="checkout" class="w-full sm:w-[25rem]"
-        :step-keys="isBuyNowMode ? ['checkout', 'payment'] : ['cart', 'checkout', 'payment']" />
+  <TradeLayout>
+    <template #actions>
+      <CheckoutSteps current-step="checkout" :skip-cart="isBuyNowMode" />
     </template>
     <EmptyState v-if="!cartItems.length" icon="cart" :title="t('checkout.empty')"
       :action-label="t('checkout.emptyAction')" action-to="/products" />
-    <div v-else class="trade-grid">
-      <div class="trade-stack" :inert="submitting">
-        <section class="trade-panel trade-stack">
+    <div v-else class="checkout-sheet">
+      <div class="checkout-column" :inert="submitting">
+        <section class="trade-stack buyer-details">
           <div class="trade-row">
             <h2 class="trade-title">{{ t(userAuthStore.isAuthenticated || needsLogin ? 'productPurchase.member' : 'checkout.guestPurchase') }}</h2>
             <span v-if="userAuthStore.isAuthenticated" class="text-sm text-muted-foreground">{{ userAuthStore.user?.email }}</span>
@@ -96,13 +95,39 @@ void guestTurnstileRef
           </template>
         </section>
 
-        <section class="trade-panel">
+        <CheckoutManualForm v-model="manualFormData" class="checkout-manual" :manual-form-products="manualFormProducts"
+          :submit-attempted="submitAttempted" :get-manual-field-label="getManualFieldLabel"
+          :get-manual-field-placeholder="getManualFieldPlaceholder" :manual-field-error="manualFieldError" />
+
+        <section v-if="!needsLogin" class="trade-stack checkout-methods">
+          <h2 class="trade-title">{{ t('checkout.paymentMethod') }}</h2>
+          <div v-if="showBalanceOption" class="space-y-3 rounded-xl bg-secondary p-4">
+            <label class="trade-row cursor-pointer text-sm">
+              <span>{{ t('payment.walletBalanceLabel') }}
+                <b class="ml-1 tabular-nums">{{ walletLoading ? t('common.loading') : formatPrice(walletBalance, previewCurrency) }}</b>
+              </span>
+              <span class="inline-flex items-center gap-2">{{ t('payment.useBalance') }}
+                <Checkbox v-model="useBalance" class="bg-card" :disabled="walletOnlyPayment" />
+              </span>
+            </label>
+            <p v-if="walletOnlyPayment" class="text-xs text-muted-foreground">{{ t('payment.walletOnlyHint') }}</p>
+            <p v-if="walletOnlyPayment && expectedOnlinePayCents > 0" class="text-xs text-destructive">{{ t('payment.walletInsufficientHint') }}</p>
+          </div>
+          <PaymentChannelSelector v-if="requiresOnlineChannel && !walletOnlyPayment && paymentChannels.length"
+            v-model="selectedChannelId" ink :channels="paymentChannels" :show-balance-option="showBalanceOption"
+            :is-channel-disabled-for-amount="isChannelDisabledForAmount" :channel-amount-limit-hint="channelAmountLimitHint" />
+          <p v-else-if="!requiresOnlineChannel" class="text-sm text-primary">{{ t('checkout.walletCoversAll') }}</p>
+          <p v-else-if="!walletOnlyPayment" class="text-sm text-muted-foreground">{{ t(conflictingChannels ? 'trade.noCommonChannel' : 'checkout.noPaymentChannels') }}</p>
+        </section>
+      </div>
+      <aside class="checkout-column order-review">
+        <section class="checkout-items" :inert="submitting">
           <div class="trade-row">
             <h2 class="trade-title">{{ t('checkout.itemsTitle') }}</h2>
             <RouterLink class="trade-link" :to="editRoute"><PencilLine />{{ t('trade.editItems') }}</RouterLink>
           </div>
-          <div class="divide-y">
-            <article v-for="item in cartItems" :key="cartItemKey(item)" class="flex items-start gap-3 py-[17px] last:pb-0">
+          <div class="divide-y lg:max-h-80 lg:overflow-y-auto">
+            <article v-for="item in cartItems" :key="cartItemKey(item)" class="flex items-center gap-3 pt-[17px] not-last:pb-[17px]">
               <div class="size-14 shrink-0 overflow-hidden rounded-xl bg-secondary sm:size-16">
                 <SmartImage :src="checkoutItemImage(item)" alt="" img-class="size-full object-cover" />
               </div>
@@ -127,64 +152,106 @@ void guestTurnstileRef
           </button>
         </section>
 
-        <CheckoutManualForm v-model="manualFormData" class="trade-panel" :manual-form-products="manualFormProducts"
-          :submit-attempted="submitAttempted" :get-manual-field-label="getManualFieldLabel"
-          :get-manual-field-placeholder="getManualFieldPlaceholder" :manual-field-error="manualFieldError" />
-
-        <section v-if="!needsLogin" class="trade-panel trade-stack">
-          <h2 class="trade-title">{{ t('checkout.paymentMethod') }}</h2>
-          <div v-if="showBalanceOption" class="space-y-3 rounded-xl bg-secondary p-4">
-            <label class="trade-row cursor-pointer text-sm">
-              <span>{{ t('payment.walletBalanceLabel') }}
-                <b class="ml-1 tabular-nums">{{ walletLoading ? t('common.loading') : formatPrice(walletBalance, previewCurrency) }}</b>
-              </span>
-              <span class="inline-flex items-center gap-2">{{ t('payment.useBalance') }}
-                <Checkbox v-model="useBalance" class="bg-card" :disabled="walletOnlyPayment" />
-              </span>
-            </label>
-            <p v-if="walletOnlyPayment" class="text-xs text-muted-foreground">{{ t('payment.walletOnlyHint') }}</p>
-            <p v-if="walletOnlyPayment && expectedOnlinePayCents > 0" class="text-xs text-destructive">{{ t('payment.walletInsufficientHint') }}</p>
+        <section class="checkout-amount trade-stack">
+          <FormField v-if="!isResellerTenant" :label="t('checkout.couponTitle')">
+            <template #icon><Ticket class="size-4" /></template>
+            <template #default="{ id }">
+              <Input :id="id" v-model="couponCode" :placeholder="t('checkout.couponPlaceholder')" :disabled="submitting" />
+            </template>
+          </FormField>
+          <h2 class="sr-only">{{ t('orderDetail.amountTitle') }}</h2>
+          <dl class="trade-breakdown">
+            <div><dt>{{ t('cart.itemsCount') }}</dt><dd>{{ totalItems }}</dd></div>
+            <div><dt>{{ t('checkout.previewOriginal') }}</dt><dd>{{ formatPrice(previewOriginal, previewCurrency) }}</dd></div>
+            <div v-for="row in discounts" :key="row.label">
+              <dt>{{ row.label }}</dt><dd class="text-primary">{{ formatDiscountPrice(row.value, previewCurrency) }}</dd>
+            </div>
+            <template v-if="useBalance && showBalanceOption">
+              <div><dt>{{ t('payment.walletDeductLabel') }}</dt><dd>{{ expectedWalletPaidDisplay }}</dd></div>
+              <div v-if="!walletOnlyPayment"><dt>{{ t('payment.onlinePayLabel') }}</dt><dd>{{ expectedOnlinePayDisplay }}</dd></div>
+            </template>
+          </dl>
+          <p v-if="calculating" role="status" class="text-[13px] text-muted-foreground">{{ syncingStock ? t('checkout.stockSyncing') : previewStatusText }}</p>
+          <Alert v-else-if="showAlert && checkoutAlert" :variant="pageAlertVariant(checkoutAlert.level)" :class="pageAlertToneClass(checkoutAlert.level)">
+            <AlertDescription>{{ checkoutAlert.message }}</AlertDescription>
+          </Alert>
+          <div class="max-lg:contents lg:border-t lg:pt-[17px]">
+            <TradeTotal :label="t('checkout.previewTotal')" :amount="formatPrice(previewTotal, '')" :currency="previewCurrency" :busy="calculating">
+              <Button v-if="needsLogin" as-child class="trade-primary w-full"><RouterLink :to="loginRoute">{{ t('productDetail.loginToBuy') }}</RouterLink></Button>
+              <Button v-else class="trade-primary w-full" :disabled="!canSubmit || calculating" @click="handleSubmit">
+                {{ submitting ? t('checkout.submitting') : t('checkout.submitButton') }}
+              </Button>
+            </TradeTotal>
           </div>
-          <PaymentChannelSelector v-if="requiresOnlineChannel && !walletOnlyPayment && paymentChannels.length"
-            v-model="selectedChannelId" ink :channels="paymentChannels" :show-balance-option="showBalanceOption"
-            :is-channel-disabled-for-amount="isChannelDisabledForAmount" :channel-amount-limit-hint="channelAmountLimitHint" />
-          <p v-else-if="!requiresOnlineChannel" class="text-sm text-primary">{{ t('checkout.walletCoversAll') }}</p>
-          <p v-else-if="!walletOnlyPayment" class="text-sm text-muted-foreground">{{ t(conflictingChannels ? 'trade.noCommonChannel' : 'checkout.noPaymentChannels') }}</p>
         </section>
-      </div>
-
-      <aside class="trade-panel trade-stack trade-aside">
-        <h2 class="trade-title">{{ t('orderDetail.amountTitle') }}</h2>
-        <dl class="trade-breakdown">
-          <div><dt>{{ t('cart.itemsCount') }}</dt><dd>{{ totalItems }}</dd></div>
-          <div><dt>{{ t('checkout.previewOriginal') }}</dt><dd>{{ formatPrice(previewOriginal, previewCurrency) }}</dd></div>
-          <div v-for="row in discounts" :key="row.label">
-            <dt>{{ row.label }}</dt><dd class="text-primary">{{ formatDiscountPrice(row.value, previewCurrency) }}</dd>
-          </div>
-          <template v-if="useBalance && showBalanceOption">
-            <div><dt>{{ t('payment.walletDeductLabel') }}</dt><dd>{{ expectedWalletPaidDisplay }}</dd></div>
-            <div v-if="!walletOnlyPayment"><dt>{{ t('payment.onlinePayLabel') }}</dt><dd>{{ expectedOnlinePayDisplay }}</dd></div>
-          </template>
-        </dl>
-        <FormField v-if="!isResellerTenant" :label="t('checkout.couponTitle')">
-          <template #icon><Ticket class="size-4" /></template>
-          <template #default="{ id }">
-            <Input :id="id" v-model="couponCode" :placeholder="t('checkout.couponPlaceholder')" :disabled="submitting" />
-          </template>
-        </FormField>
-        <p v-if="calculating" role="status" class="text-[13px] text-muted-foreground">{{ syncingStock ? t('checkout.stockSyncing') : previewStatusText }}</p>
-        <Alert v-else-if="showAlert && checkoutAlert" :variant="pageAlertVariant(checkoutAlert.level)" :class="pageAlertToneClass(checkoutAlert.level)">
-          <AlertDescription>{{ checkoutAlert.message }}</AlertDescription>
-        </Alert>
-        <div class="max-lg:contents lg:border-t lg:pt-[17px]">
-          <TradeTotal :label="t('checkout.previewTotal')" :amount="formatPrice(previewTotal, '')" :currency="previewCurrency" :busy="calculating">
-            <Button v-if="needsLogin" as-child class="trade-primary w-full"><RouterLink :to="loginRoute">{{ t('productDetail.loginToBuy') }}</RouterLink></Button>
-            <Button v-else class="trade-primary w-full" :disabled="!canSubmit || calculating" @click="handleSubmit">
-              {{ submitting ? t('checkout.submitting') : t('checkout.submitButton') }}
-            </Button>
-          </TradeTotal>
-        </div>
       </aside>
     </div>
   </TradeLayout>
 </template>
+
+<style scoped>
+.checkout-sheet {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--trade-gap);
+}
+.checkout-column { display: contents; }
+.checkout-column > * { min-width: 0; }
+@media (width < 64rem) {
+  .checkout-column > * {
+    padding: var(--trade-gap);
+    background: var(--ui-bg-elevated);
+    border: 1px solid var(--ui-border);
+    border-radius: var(--trade-radius);
+  }
+  .checkout-items { order: 1; }
+  .checkout-manual { order: 2; }
+  .checkout-methods { order: 3; }
+  .checkout-amount { order: 4; }
+}
+@media (min-width: 64rem) {
+  .checkout-sheet {
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    gap: 0;
+    background: var(--ui-bg-elevated);
+    border: 1px solid var(--ui-border);
+    border-radius: var(--trade-radius);
+  }
+  .checkout-column {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    padding: clamp(22px, 2vw, 36px);
+  }
+  /* 两栏共用第一行高度，让购买资料和商品清单下方的分隔线对齐。 */
+  @supports (grid-template-rows: subgrid) {
+    .checkout-column {
+      display: grid;
+      grid-row: 1 / span 3;
+      grid-template-rows: subgrid;
+      grid-template-columns: minmax(0, 1fr);
+      align-items: start;
+    }
+    .checkout-amount { grid-row: 2 / 4; }
+  }
+  .checkout-column > * + * {
+    margin-top: 24px;
+    padding-top: 24px;
+    border-top: 1px solid var(--ui-border);
+  }
+  .checkout-manual {
+    padding-inline: 0;
+    padding-bottom: 0;
+    border-inline: 0;
+    border-bottom: 0;
+    --ui-radius-lg: 0;
+  }
+  .checkout-column > section > .trade-row:first-child { min-height: 40px; }
+  .order-review {
+    border-inline-start: 1px solid var(--ui-border);
+    border-radius: 0 var(--trade-radius) var(--trade-radius) 0;
+    background: color-mix(in srgb, var(--ui-bg-soft) 44%, transparent);
+  }
+}
+</style>

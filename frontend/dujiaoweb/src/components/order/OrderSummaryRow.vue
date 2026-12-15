@@ -86,7 +86,8 @@ const actionLabel = computed(() => {
   .order-row > :last-child { grid-column: 2 / 4; }
 }
 @container (min-width: 44rem) {
-  .order-row { grid-template-columns: minmax(0, 1fr) minmax(8rem, auto) 7rem 9rem; }
-  .order-row > :nth-child(2) { grid-area: 1/3; }
+  .order-row { grid-template-columns: minmax(0, 1fr) 10rem 8rem 9rem; column-gap: var(--trade-gap); }
+  .order-row > :nth-child(2) { grid-area: 1/3; justify-self: center; }
+  .order-row > :last-child { width: 100%; min-height: 44px; }
 }
 </style>
