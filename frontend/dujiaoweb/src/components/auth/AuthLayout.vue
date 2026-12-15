@@ -79,20 +79,10 @@ const themeLabel = computed(() => t(theme.value === 'light' ? 'navbar.dark' : 'n
 
 <style scoped>
 .auth-page {
-  --mint: #94e5c851;
-  --sky: #a9dedd50;
   display: flex;
   flex-direction: column;
   min-height: 100svh;
   padding: 1rem clamp(1.25rem, 3.5vw, 4rem);
-  background:
-    radial-gradient(ellipse 44% 49% at 28% 12%, var(--mint), transparent),
-    radial-gradient(ellipse 39% 42% at 72% 21%, var(--sky), transparent),
-    var(--ui-bg-page);
-}
-.auth-page:where(.dark *) {
-  --mint: #24796136;
-  --sky: #29586738;
 }
 .auth-center {
   width: min(100%, 27rem);
@@ -146,14 +136,13 @@ nav a:hover {
 @media (max-width: 32rem) {
   .auth-page {
     padding: .5rem 1.5rem max(.5rem, env(safe-area-inset-bottom));
-    background: var(--ui-bg-elevated);
   }
   header { margin-right: -.625rem; }
   .auth-center {
     max-width: 24rem;
     padding-top: max(.75rem, 50svh - 20rem);
   }
-  .auth-content { padding: 0; box-shadow: none; }
+  .auth-content { padding: 0; background: transparent; box-shadow: none; }
   nav { margin-top: 1.75rem; }
 }
 </style>

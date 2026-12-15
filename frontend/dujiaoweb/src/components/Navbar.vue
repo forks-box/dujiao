@@ -204,13 +204,16 @@ onUnmounted(() => {
     var(--ui-bg-overlay);
   border-color: color-mix(in srgb, var(--ui-text-primary) 8%, transparent);
 }
-.market-store:has(.hero-stage) .market-navbar:not(.is-scrolled) {
+.market-store .market-navbar:not(.is-scrolled) {
   background: color-mix(in srgb, var(--ui-bg-elevated) 54%, transparent);
   border-color: color-mix(in srgb, var(--ui-bg-elevated) 45%, transparent);
 }
 .market-navbar.is-scrolled {
   background-color: var(--ui-bg-overlay-strong);
   box-shadow: 0 4px 18px -8px rgb(14 42 45 / .18);
+}
+.market-store:not(:has(.hero-stage)) .market-navbar.is-scrolled {
+  background: color-mix(in srgb, var(--ui-bg-page) 92%, transparent);
 }
 .nav-link {
   position: relative;

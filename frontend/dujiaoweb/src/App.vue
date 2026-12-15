@@ -142,6 +142,22 @@ watch(() => appStore.config?.storefront_template, (value) => rememberTemplate(va
   width: min(94%, var(--market-width));
   margin-inline: auto;
 }
+/* 有横幅时保留原图取色，其他页面使用低饱和度的暖色背景。 */
+:root .market-store:not(:has(.hero-stage)) {
+  --market-page-top-color: #f4eeeb;
+  --ui-bg-page: #f9f8f7;
+  background-image: linear-gradient(var(--market-page-top-color), var(--ui-bg-page) clamp(22rem, 42vw, 38rem));
+}
+:root.dark .market-store:not(:has(.hero-stage)) {
+  --market-page-top-color: #392c23;
+  --ui-bg-page: #191715;
+  --ui-bg-elevated: #272421;
+  --ui-bg-soft: #35312d;
+  --ui-bg-muted: #302b27;
+}
+.market-store > main > .bg-background {
+  background-color: transparent;
+}
 /* 固定底栏的空间留在页脚末尾，商品页同时避开浮动购买条。 */
 @media (width < 64rem) {
   .market-store > footer {
