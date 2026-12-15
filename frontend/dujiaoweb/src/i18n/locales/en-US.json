@@ -48,8 +48,8 @@
   "nav": {
     "home": "Home",
     "products": "Products",
-    "blog": "Blog",
-    "notice": "Notice",
+    "blog": "Help Center",
+    "notice": "Notices",
     "about": "About"
   },
   "vault": {
@@ -130,7 +130,6 @@
     "qq": "QQ ID",
     "wechat": "WeChat ID",
     "copyAccount": "Copy {label}",
-    "rights": "All rights reserved",
     "terms": "Terms of Service",
     "privacy": "Privacy Policy",
     "email": "Email",
@@ -235,7 +234,7 @@
     "quantity": "Quantity",
     "notFound": "Product not found",
     "backToProducts": "Back to Products",
-    "relatedPosts": "Related Articles",
+    "relatedPosts": "Related Guides",
     "deliveryReassurance": "After payment, your code is delivered instantly to the order page and your email — visible only to you.",
     "deliveryReassuranceManual": "After payment, your order is handled manually. Progress and results are posted to the order page and your email.",
     "loginToBuy": "Login to buy",
@@ -282,21 +281,22 @@
     "guest": "Guest purchase"
   },
   "blog": {
-    "subtitle": "Latest articles and updates",
+    "subtitle": "User manuals, step-by-step guides and answers to common questions",
     "readMore": "Read More",
-    "empty": "No articles",
-    "searchPlaceholder": "Search article title...",
+    "empty": "No help articles yet",
+    "searchPlaceholder": "Search guide or question titles",
     "searchClear": "Clear",
-    "noResults": "No articles match your search",
+    "noResults": "No matching guides. Try another keyword.",
     "relatedProducts": "Related Products"
   },
   "blogDetail": {
-    "backToBlog": "Back to Blog",
-    "backToNotice": "Back to Notice",
+    "outline": "On this page",
+    "backToBlog": "Back to Help Center",
+    "backToNotice": "Back to Notices",
     "notFound": "Article not found"
   },
   "notice": {
-    "subtitle": "Important notices and announcements",
+    "subtitle": "Store and product updates",
     "empty": "No notices"
   },
   "announcement": {
@@ -305,16 +305,18 @@
     "dismissForever": "Don't show again"
   },
   "about": {
-    "title": "About Us",
-    "subtitle": "Learn about Dujiao-Next",
-    "introduction": "Dujiao-Next is a professional online studio dedicated to providing high-quality products and services to our customers. Innovation, professionalism, and efficiency are our core values, and we constantly pursue excellence to create value for our customers.",
-    "ourServices": "Our Services",
-    "service1": "Premium Product Recommendations & Sales",
-    "service2": "Professional Pre-sales Consulting",
-    "service3": "Responsive Customer Support",
-    "service4": "Regular Product Updates",
-    "contactUs": "Contact Us",
-    "contactText": "If you have any questions about our products or services, please feel free to contact us via:"
+    "title": "About us",
+    "siteTitle": "About {site}",
+    "introduction": "We offer AI subscriptions, travel eSIMs, SIM cards and cloud storage. You can compare plans, place orders and track delivery in the store. Visit the Help Center for setup guides.",
+    "ourServices": "Ordering and delivery",
+    "purchase": "Before you order, check the supported regions, validity period and activation instructions on the product page.",
+    "delivery": "After payment, open your order details to collect items delivered automatically or track items that require manual processing.",
+    "lookup": "If you signed in at checkout, open My Orders. For guest orders, use your checkout email and order password.",
+    "contactUs": "Customer support",
+    "contactText": "Ask us which plan suits you. If you paid but received nothing or activation failed, send support a private message with your order number and a screenshot of the issue.",
+    "groupTitle": "Customer support group",
+    "groupText": "Discuss device setup, activation and usage tips in the group. Keep order numbers, redemption codes, passwords and verification codes private.",
+    "groupNumber": "QQ support group ID"
   },
   "navbar": {
     "preferences": "Appearance and language",

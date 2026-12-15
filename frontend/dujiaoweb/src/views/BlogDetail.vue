@@ -1,8 +1,55 @@
+<script setup lang="ts">
+import { useI18n } from 'vue-i18n'
+import { AlertCircle, ChevronRight } from 'lucide-vue-next'
+import { getImageUrl } from '../utils/image'
+import { processHtmlForDisplay } from '../utils/content'
+import HelpArticle from '@/components/market/HelpArticle.vue'
+import { Button } from '@/components/ui/button'
+import { useBlogDetail } from '../composables/useBlogDetail'
+
+const { t } = useI18n()
+
+const {
+  loading, post, relatedProducts, getLocalizedText, formatDate, formatPrice,
+} = useBlogDetail()
+</script>
+
 <template>
-  <div class="min-h-screen bg-background pb-16 pt-24 text-foreground">
-    <div class="container mx-auto max-w-3xl px-4">
+  <div v-if="post?.type === 'blog' && !loading">
+    <HelpArticle
+      :title="getLocalizedText(post.title)"
+      :summary="getLocalizedText(post.summary)"
+      :content="getLocalizedText(post.content)"
+      :cover="post.thumbnail ? getImageUrl(post.thumbnail) : ''"
+      :date="formatDate(post.published_at)"
+    >
+      <section v-if="relatedProducts.length" class="mt-10 border-t pt-8">
+        <h2 class="text-[17px] font-bold">{{ t('blog.relatedProducts') }}</h2>
+        <div class="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
+          <router-link
+            v-for="rp in relatedProducts"
+            :key="rp.id"
+            :to="`/products/${rp.slug}`"
+            class="flex items-center gap-3 rounded-2xl bg-secondary/60 p-2 pr-4 transition-colors hover:bg-secondary focus-visible:outline-2 focus-visible:outline-primary"
+          >
+            <div v-if="rp.image" class="h-14 w-14 shrink-0 overflow-hidden rounded-xl bg-card">
+              <img :src="getImageUrl(rp.image)" alt="" loading="lazy" class="h-full w-full object-cover" />
+            </div>
+            <div class="min-w-0 flex-1" :class="!rp.image && 'pl-2'">
+              <div class="truncate text-[15px] font-semibold">{{ getLocalizedText(rp.title) }}</div>
+              <div class="mt-0.5 text-sm font-bold tabular-nums">{{ formatPrice(rp.price_amount) }}</div>
+            </div>
+            <ChevronRight class="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+          </router-link>
+        </div>
+      </section>
+    </HelpArticle>
+  </div>
+
+  <div v-else class="min-h-screen bg-background pb-16 text-foreground" :class="loading ? 'pt-[var(--market-page-top)]' : 'pt-24'">
+    <div :class="loading ? 'market-width max-w-[84rem]' : 'container mx-auto max-w-3xl px-4'">
       <div v-if="loading" class="space-y-5">
-        <div class="theme-skeleton h-5 w-1/3 rounded"></div>
+        <div class="theme-skeleton h-10 w-32 rounded"></div>
         <div class="theme-skeleton h-96 rounded-[22px]"></div>
       </div>
 
@@ -10,15 +57,13 @@
         <nav class="mb-4 flex items-center gap-2 text-sm text-muted-foreground">
           <router-link to="/" class="transition-colors hover:text-foreground">{{ t('nav.home') }}</router-link>
           <span aria-hidden="true">/</span>
-          <router-link :to="backLink" class="transition-colors hover:text-foreground">{{ post.type === 'blog' ? t('nav.blog') : t('nav.notice') }}</router-link>
-          <span aria-hidden="true">/</span>
           <span class="min-w-0 truncate text-foreground">{{ getLocalizedText(post.title) }}</span>
         </nav>
 
         <div class="theme-float rounded-[22px] bg-card p-5 md:rounded-[28px] md:p-10">
           <header>
             <p class="flex items-center gap-2 text-[13px] text-muted-foreground">
-              <span class="rounded-full bg-secondary px-2.5 py-0.5 font-medium text-foreground">{{ post.type === 'blog' ? t('nav.blog') : t('nav.notice') }}</span>
+              <span class="rounded-full bg-secondary px-2.5 py-0.5 font-medium text-foreground">{{ t('nav.notice') }}</span>
               <time class="tabular-nums">{{ formatDate(post.published_at) }}</time>
             </p>
             <h1 class="post-title mt-4 text-[28px] font-bold md:text-[40px]">{{ getLocalizedText(post.title) }}</h1>
@@ -36,33 +81,6 @@
             v-html="processHtmlForDisplay(getLocalizedText(post.content))"
             class="prose max-w-none theme-prose mt-8 border-t pt-8 dark:prose-invert md:prose-lg"
           ></div>
-
-          <section v-if="relatedProducts.length" class="mt-10 border-t pt-8">
-            <h2 class="text-[17px] font-bold">{{ t('blog.relatedProducts') }}</h2>
-            <div class="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
-              <router-link
-                v-for="rp in relatedProducts"
-                :key="rp.id"
-                :to="`/products/${rp.slug}`"
-                class="flex items-center gap-3 rounded-2xl bg-secondary/60 p-2 pr-4 transition-colors hover:bg-secondary focus-visible:outline-2 focus-visible:outline-primary"
-              >
-                <div v-if="rp.image" class="h-14 w-14 shrink-0 overflow-hidden rounded-xl bg-card">
-                  <img :src="getImageUrl(rp.image)" alt="" loading="lazy" class="h-full w-full object-cover" />
-                </div>
-                <div class="min-w-0 flex-1" :class="!rp.image && 'pl-2'">
-                  <div class="truncate text-[15px] font-semibold">{{ getLocalizedText(rp.title) }}</div>
-                  <div class="mt-0.5 text-sm font-bold tabular-nums">{{ formatPrice(rp.price_amount) }}</div>
-                </div>
-                <ChevronRight class="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-              </router-link>
-            </div>
-          </section>
-
-          <footer class="mt-10 border-t pt-6">
-            <router-link :to="backLink" class="theme-pill-link pl-2.5 pr-3.5">
-              <ChevronLeft class="h-3.5 w-3.5" aria-hidden="true" />{{ backText }}
-            </router-link>
-          </footer>
         </div>
       </article>
 
@@ -76,21 +94,6 @@
     </div>
   </div>
 </template>
-
-<script setup lang="ts">
-import { useI18n } from 'vue-i18n'
-import { AlertCircle, ChevronLeft, ChevronRight } from 'lucide-vue-next'
-import { getImageUrl } from '../utils/image'
-import { processHtmlForDisplay } from '../utils/content'
-import { Button } from '@/components/ui/button'
-import { useBlogDetail } from '../composables/useBlogDetail'
-
-const { t } = useI18n()
-
-const {
-  loading, post, relatedProducts, getLocalizedText, formatDate, formatPrice, backLink, backText,
-} = useBlogDetail()
-</script>
 
 <style scoped>
 .post-title {

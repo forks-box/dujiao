@@ -1,126 +1,89 @@
-<template>
-  <div class="min-h-screen bg-background pb-16 pt-24 text-foreground">
-    <div class="container mx-auto px-4">
-      <div class="mb-6 flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
-        <div>
-          <h1 class="text-[28px] font-bold tracking-tight">{{ t('nav.blog') }}</h1>
-          <p class="mt-1 text-sm text-muted-foreground">{{ t('blog.subtitle') }}</p>
-        </div>
-        <label class="flex h-11 w-full items-center gap-2 rounded-full bg-card px-4 theme-float focus-within:outline-2 focus-within:outline-primary sm:w-80">
-          <Search class="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-          <input
-            v-model="searchKeyword"
-            type="text"
-            :placeholder="t('blog.searchPlaceholder')"
-            :aria-label="t('blog.searchPlaceholder')"
-            class="min-w-0 flex-1 border-none bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground"
-          />
-          <button
-            v-if="searchKeyword"
-            type="button"
-            class="-mr-2 flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
-            :aria-label="t('blog.searchClear')"
-            @click="searchKeyword = ''"
-          >
-            <X class="h-4 w-4" />
-          </button>
-        </label>
-      </div>
-
-      <div v-if="loading" class="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
-        <div v-for="i in 6" :key="i" class="theme-skeleton h-[280px] rounded-[22px]"></div>
-      </div>
-
-      <div v-else-if="posts.length > 0">
-        <div class="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
-          <!-- 第一篇横向铺开当头条，其余等宽 -->
-          <article
-            v-for="(post, index) in posts"
-            :key="post.id"
-            class="post-card theme-float group flex cursor-pointer flex-col rounded-[22px] bg-card p-2"
-            :class="index === 0 && 'md:col-span-2 md:flex-row'"
-            @click="goToPost(post.slug)"
-          >
-            <!-- 没封面时用标题首字占位，色相按文章 id 取，和商品卡同一套做法 -->
-            <div
-              class="flex shrink-0 items-center justify-center overflow-hidden rounded-2xl"
-              :class="[
-                index === 0 ? 'h-48 md:h-auto md:min-h-64 md:w-1/2' : 'h-44',
-                post.thumbnail ? 'bg-secondary' : 'bg-[hsl(var(--h)_62%_94%)] dark:bg-[hsl(var(--h)_32%_17%)]',
-              ]"
-              :style="{ '--h': placeholderHue(post.id) }"
-            >
-              <img
-                v-if="post.thumbnail"
-                :src="getImageUrl(post.thumbnail)"
-                alt=""
-                loading="lazy"
-                class="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.04]"
-              />
-              <span v-else class="select-none text-6xl font-black text-[hsl(var(--h)_55%_38%)] dark:text-[hsl(var(--h)_60%_76%)]" aria-hidden="true">
-                {{ Array.from(getLocalizedText(post.title).trim())[0] }}
-              </span>
-            </div>
-
-            <div class="flex flex-1 flex-col p-4" :class="index === 0 && 'md:p-6'">
-              <time class="text-xs tabular-nums text-muted-foreground">{{ formatDate(post.published_at) }}</time>
-              <h2
-                class="mt-2 line-clamp-2 font-bold leading-snug tracking-tight"
-                :class="index === 0 ? 'text-xl md:text-[26px]' : 'text-[17px]'"
-              >
-                <router-link :to="`/blog/${post.slug}`" class="focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary" @click.stop>
-                  {{ getLocalizedText(post.title) }}
-                </router-link>
-              </h2>
-              <p class="mt-2 line-clamp-3 text-sm leading-relaxed text-muted-foreground">{{ getLocalizedText(post.summary) }}</p>
-              <div class="mt-auto pt-4">
-                <span class="theme-pill-link group-hover:bg-foreground group-hover:text-background">{{ t('blog.readMore') }}<ChevronRight class="h-3.5 w-3.5" aria-hidden="true" /></span>
-              </div>
-            </div>
-          </article>
-        </div>
-
-        <PaginationNav
-          :current-page="currentPage"
-          :total-pages="totalPages"
-          @change-page="changePage"
-        />
-      </div>
-
-      <EmptyState v-else size="lg" :title="searchKeyword.trim() ? t('blog.noResults') : t('blog.empty')">
-        <template #icon>
-          <BookOpen class="h-16 w-16 text-muted-foreground opacity-70" :stroke-width="1.5" />
-        </template>
-      </EmptyState>
-    </div>
-  </div>
-</template>
-
 <script setup lang="ts">
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { BookOpen, ChevronRight, Search, X } from 'lucide-vue-next'
-import { getImageUrl, placeholderHue } from '../utils/image'
-import EmptyState from '../components/EmptyState.vue'
+import { ArrowRight, ChevronRight } from 'lucide-vue-next'
+import { getImageUrl } from '../utils/image'
+import { guidePreview } from '../utils/guideHeadings'
+import HelpLayout from '../components/market/HelpLayout.vue'
+import MarketSearch from '../components/market/MarketSearch.vue'
 import PaginationNav from '../components/PaginationNav.vue'
 import { usePostList } from '../composables/usePostList'
 
 const { t } = useI18n()
-
 const {
-  loading, posts, currentPage, totalPages, searchKeyword,
-  getLocalizedText, formatDate, goToPost, changePage,
+  loading, posts, currentPage, total, totalPages, searchKeyword,
+  getLocalizedText, changePage,
 } = usePostList('blog', { title: () => t('nav.blog'), canonicalPath: '/blog' })
+
+const guides = computed(() => posts.value.map(post => ({
+  id: post.id,
+  to: { name: 'blog-detail', params: { slug: post.slug } },
+  title: getLocalizedText(post.title),
+  summary: getLocalizedText(post.summary),
+  thumbnail: post.thumbnail,
+  sections: guidePreview(getLocalizedText(post.content)),
+})))
 </script>
 
+<template>
+  <HelpLayout>
+    <template #heading>
+      <h1 class="flex items-center gap-2 text-lg font-bold tracking-tight sm:text-[22px]">
+        {{ t('nav.blog') }}
+        <span v-if="!loading" class="rounded-full bg-secondary px-2.5 text-xs font-semibold leading-6 tabular-nums text-muted-foreground" aria-live="polite">
+          {{ total }}
+        </span>
+      </h1>
+    </template>
+
+    <MarketSearch
+      v-model="searchKeyword"
+      :placeholder="t('blog.searchPlaceholder')"
+      :clear-label="t('blog.searchClear')"
+      @clear="searchKeyword = ''"
+    />
+
+    <div v-if="loading" class="guide-grid" aria-hidden="true">
+      <div v-for="i in 6" :key="i" class="theme-skeleton h-56 rounded-[20px]"></div>
+    </div>
+    <template v-else-if="guides.length">
+      <div class="guide-grid">
+        <article v-for="guide in guides" :key="guide.id"
+          class="theme-float relative row-span-2 grid min-w-0 grid-cols-1 grid-rows-subgrid gap-y-0 rounded-[20px] bg-card p-4 sm:p-5 2xl:p-6">
+          <RouterLink :to="guide.to" class="group flex gap-2 after:absolute after:inset-0 after:rounded-[20px] focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-primary">
+            <img v-if="guide.thumbnail" :src="getImageUrl(guide.thumbnail)" alt="" loading="lazy" class="size-12 shrink-0 rounded-xl object-cover" />
+            <div class="min-w-0 flex-1">
+              <h2 class="text-balance text-base font-semibold leading-relaxed transition-colors group-hover:text-primary 2xl:text-[17px]">
+                {{ guide.title }}
+              </h2>
+              <p v-if="guide.summary" class="mt-1.5 line-clamp-2 text-pretty text-sm leading-6 text-muted-foreground">{{ guide.summary }}</p>
+            </div>
+            <ArrowRight class="mt-1 size-[18px] shrink-0 text-[var(--market-green)] motion-safe:transition-transform motion-safe:group-hover:translate-x-1" aria-hidden="true" />
+          </RouterLink>
+          <ul v-if="guide.sections.length" class="relative mt-4 border-t border-border/70 pt-2.5">
+            <li v-for="(section, i) in guide.sections" :key="i">
+              <RouterLink :to="{ ...guide.to, query: { section: i + 1 } }"
+                class="group -mx-2 flex min-h-10 items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-sm transition-colors hover:bg-secondary/70 hover:text-primary focus-visible:outline-primary sm:min-h-9">
+                <span class="truncate">{{ section }}</span>
+                <ChevronRight class="size-[15px] shrink-0 text-muted-foreground/70 group-hover:text-primary" aria-hidden="true" />
+              </RouterLink>
+            </li>
+          </ul>
+        </article>
+      </div>
+      <PaginationNav :current-page="currentPage" :total-pages="totalPages" compact :scroll-top="false" @change-page="changePage" />
+    </template>
+    <p v-else class="theme-float rounded-[20px] bg-card px-4 py-12 text-center text-sm text-muted-foreground" role="status">
+      {{ searchKeyword.trim() ? t('blog.noResults') : t('blog.empty') }}
+    </p>
+  </HelpLayout>
+</template>
+
 <style scoped>
-.post-card {
-  transition: transform 200ms var(--ui-ease-out), box-shadow 200ms var(--ui-ease-out);
-}
-.post-card:hover {
-  transform: translateY(-2px);
-}
-@media (prefers-reduced-motion: reduce) {
-  .post-card { transition: none; }
-  .post-card:hover { transform: none; }
+.guide-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 23rem), 1fr));
+  gap: clamp(0.875rem, 1.5vw, 1.375rem);
+  overflow-wrap: anywhere;
 }
 </style>

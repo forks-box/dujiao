@@ -1,5 +1,5 @@
 import { computed, type Component } from 'vue'
-import { Bell, Home, Info, LayoutGrid, Newspaper } from 'lucide-vue-next'
+import { Bell, BookOpen, Home, Info, LayoutGrid } from 'lucide-vue-next'
 import { useAppStore } from '../stores/app'
 import { useNavConfig } from './useNavConfig'
 import { getImageUrl } from '../utils/image'
@@ -45,7 +45,6 @@ export const useFooterConfig = (options: UseFooterConfigOptions = {}) => {
   const { isListMode, blogEnabled, noticeEnabled, aboutEnabled } = useNavConfig()
 
   const config = computed(() => appStore.config)
-  const currentYear = new Date().getFullYear()
 
   const brandSiteName = computed(() => {
     const siteName = config.value?.brand?.site_name
@@ -86,7 +85,7 @@ export const useFooterConfig = (options: UseFooterConfigOptions = {}) => {
       items.push({ path: '/products', label: 'nav.products', icon: LayoutGrid })
     }
     if (blogEnabled.value) {
-      items.push({ path: '/blog', label: 'nav.blog', icon: Newspaper })
+      items.push({ path: '/blog', label: 'nav.blog', icon: BookOpen })
     }
     if (options.includeNotice && noticeEnabled.value) {
       items.push({ path: '/notice', label: 'nav.notice', icon: Bell })
@@ -112,7 +111,6 @@ export const useFooterConfig = (options: UseFooterConfigOptions = {}) => {
 
   return {
     config,
-    currentYear,
     brandSiteName,
     brandInitial,
     brandLogo,

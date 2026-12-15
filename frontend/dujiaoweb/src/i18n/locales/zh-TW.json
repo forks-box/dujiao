@@ -48,8 +48,8 @@
   "nav": {
     "home": "首頁",
     "products": "商品中心",
-    "blog": "部落格",
-    "notice": "公告",
+    "blog": "說明中心",
+    "notice": "通知",
     "about": "關於"
   },
   "vault": {
@@ -130,7 +130,6 @@
     "qq": "QQ 號",
     "wechat": "微信號",
     "copyAccount": "複製{label}",
-    "rights": "保留所有權利",
     "terms": "服務條款",
     "privacy": "隱私政策",
     "email": "信箱",
@@ -235,7 +234,7 @@
     "quantity": "購買數量",
     "notFound": "商品不存在",
     "backToProducts": "返回商品列表",
-    "relatedPosts": "相關文章",
+    "relatedPosts": "相關教學",
     "deliveryReassurance": "付款成功後，兌換碼即時送達訂單頁與郵箱，憑證僅你本人可見。",
     "deliveryReassuranceManual": "付款成功後由人工為你處理，處理進度與結果會同步到訂單頁與郵箱。",
     "loginToBuy": "登入後購買",
@@ -282,22 +281,23 @@
     "guest": "遊客可購"
   },
   "blog": {
-    "subtitle": "最新文章和動態",
+    "subtitle": "使用手冊、操作教學與常見問題",
     "readMore": "閱讀更多",
-    "empty": "暫無文章",
-    "searchPlaceholder": "搜尋文章標題...",
+    "empty": "暫無說明文章",
+    "searchPlaceholder": "搜尋教學或問題標題",
     "searchClear": "清除",
-    "noResults": "沒有找到符合的文章",
+    "noResults": "找不到相關教學，請嘗試其他關鍵字",
     "relatedProducts": "相關商品"
   },
   "blogDetail": {
-    "backToBlog": "返回部落格列表",
-    "backToNotice": "返回公告列表",
+    "outline": "本文目錄",
+    "backToBlog": "返回說明中心",
+    "backToNotice": "返回通知列表",
     "notFound": "文章不存在"
   },
   "notice": {
-    "subtitle": "重要公告和通知",
-    "empty": "暫無公告"
+    "subtitle": "商城服務與商品更新",
+    "empty": "暫無通知"
   },
   "announcement": {
     "close": "關閉",
@@ -306,15 +306,17 @@
   },
   "about": {
     "title": "關於我們",
-    "subtitle": "了解Dujiao-Next",
-    "introduction": "Dujiao-Next（D&N）是一家專業的線上工作室，致力於為客戶提供優質的產品和服務。我們以創新、專業、高效為核心價值觀，不斷追求卓越，為客戶創造價值。",
-    "ourServices": "我們的服務",
-    "service1": "優質商品推薦與銷售",
-    "service2": "專業的售前諮詢服務",
-    "service3": "快速回應的客戶支援",
-    "service4": "定期更新的產品資訊",
-    "contactUs": "聯絡我們",
-    "contactText": "如果您對我們的產品或服務有任何疑問，歡迎透過以下方式聯絡我們："
+    "siteTitle": "關於 {site}",
+    "introduction": "我們提供 AI 會員、旅遊 eSIM、手機 SIM 卡和雲端儲存等產品與服務。你可以在商城挑選方案、線上下單、追蹤交付進度，也可以在說明中心查看使用教學。",
+    "ourServices": "購買與交付",
+    "purchase": "下單前，請在商品詳情中確認適用地區、有效期限和啟用方式。",
+    "delivery": "付款後，開啟訂單詳情即可領取自動出貨的商品，或查看人工處理進度。",
+    "lookup": "登入購買後可在「我的訂單」查看紀錄。訪客請用下單時的電子郵件和訂單密碼查詢。",
+    "contactUs": "官方客服",
+    "contactText": "不確定方案是否適用，可以先詢問客服。遇到扣款後未出貨、啟用失敗等問題，請私訊客服，提供訂單編號和問題截圖。",
+    "groupTitle": "售後交流群組",
+    "groupText": "群組內可以交流裝置設定、啟用步驟和使用技巧。請勿在群組內公開訂單編號、卡密、密碼或驗證碼。",
+    "groupNumber": "售後 QQ 群號"
   },
   "navbar": {
     "preferences": "外觀與語言",
