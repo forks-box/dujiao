@@ -36,8 +36,8 @@ export interface UseFooterConfigOptions {
 }
 
 const mainContactAccounts = [
-  { label: 'footer.qq', value: (import.meta.env.VITE_CONTACT_QQ || '').trim() },
   { label: 'footer.wechat', value: (import.meta.env.VITE_CONTACT_WECHAT || '').trim() },
+  { label: 'footer.qq', value: (import.meta.env.VITE_CONTACT_QQ || '').trim() },
 ].filter(account => account.value)
 
 export const useFooterConfig = (options: UseFooterConfigOptions = {}) => {

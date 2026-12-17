@@ -9,7 +9,7 @@ import { usePageSeo } from './usePageSeo'
 export function useAbout() {
   const { t, locale } = useI18n()
   const appStore = useAppStore()
-  const { brandLogo, brandDescription } = useFooterConfig()
+  const { brandDescription } = useFooterConfig()
   const about = computed(() => appStore.config?.about)
   const localized = (raw: unknown) => raw && typeof raw === 'object'
     ? getLocalizedText(raw as Record<string, unknown>, locale.value)
@@ -43,7 +43,6 @@ export function useAbout() {
   })
 
   return {
-    brandLogo,
     heroTitle,
     heroSubtitle,
     introductionText,
