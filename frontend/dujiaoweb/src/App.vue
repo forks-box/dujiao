@@ -143,6 +143,10 @@ watch(() => appStore.config?.storefront_template, (value) => rememberTemplate(va
   width: min(94%, var(--market-width));
   margin-inline: auto;
 }
+/* 浅色主题仅加深透明字标的笔画。 */
+:root:not(.dark) img[src*="/aiinfinite-logo-flow-compact"] {
+  filter: saturate(1.6) brightness(.58) drop-shadow(0 0 .45px #123e4cc2);
+}
 /* 有横幅时保留原图取色，其他页面使用低饱和度的暖色背景。 */
 :root .market-store:not(:has(.hero-stage)) {
   --market-page-top-color: #f4eeeb;

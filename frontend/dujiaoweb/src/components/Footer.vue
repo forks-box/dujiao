@@ -11,6 +11,7 @@ const {
   config,
   brandSiteName,
   brandLogo,
+  standaloneLogo,
   brandDescription,
   contact,
   contactAccounts,
@@ -32,11 +33,11 @@ const legalLinks = computed(() => ['privacy', 'terms'].filter(type => {
     <div class="market-width flex flex-col items-center gap-3 py-6 text-center max-lg:px-14 lg:flex-row lg:justify-between lg:gap-8 lg:text-left lg:max-[87.5rem]:pr-14">
       <div class="min-w-0 max-w-xl">
         <div class="flex items-center justify-center gap-2.5 lg:justify-start">
-          <img v-if="brandLogo" :src="brandLogo" alt="" class="h-8 max-w-[45%] object-contain" />
+          <img v-if="brandLogo" :src="brandLogo" alt="" class="object-contain" :class="standaloneLogo ? 'h-12' : 'h-8 max-w-[45%]'" />
           <span v-else class="grid size-8 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-[#29b39d] to-[#0a6c5a] text-white shadow-sm">
             <Origami class="size-4.5" aria-hidden="true" />
           </span>
-          <span class="text-lg font-bold tracking-tight text-foreground">{{ brandSiteName }}</span>
+          <span v-if="!standaloneLogo" class="text-lg font-bold tracking-tight text-foreground">{{ brandSiteName }}</span>
         </div>
         <p class="mt-2 text-balance leading-5">{{ brandDescription || t('footer.description') }}</p>
       </div>

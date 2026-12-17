@@ -6,7 +6,6 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { authEmailKey } from '@/composables/useAuthLinks'
 import { useNavConfig } from '@/composables/useNavConfig'
 import { useAppStore } from '@/stores/app'
-import { getImageUrl } from '@/utils/image'
 import { useTheme } from '@/utils/theme'
 
 // 仅在本次认证流程里共享邮箱，离开页面时一并丢弃。
@@ -19,7 +18,6 @@ const { blogEnabled } = useNavConfig()
 const languageOpen = ref(false)
 const languages = ['zh-CN', 'zh-TW', 'en-US']
 const brand = computed(() => String(appStore.config?.brand?.site_name || '').trim() || 'Dujiao-Next')
-const logo = computed(() => getImageUrl(String(appStore.config?.brand?.site_logo || '').trim()))
 const themeLabel = computed(() => t(theme.value === 'light' ? 'navbar.dark' : 'navbar.light'))
 </script>
 
@@ -56,8 +54,8 @@ const themeLabel = computed(() => t(theme.value === 'light' ? 'navbar.dark' : 'n
 
     <div class="auth-center">
       <div class="auth-content">
-        <RouterLink to="/" class="auth-brand" :aria-label="brand">
-          <img v-if="logo" :src="logo" alt="" class="h-12 max-w-full object-contain" />
+        <RouterLink to="/" class="auth-brand" :aria-label="appStore.standaloneLogo ? t('nav.home') : brand">
+          <img v-if="appStore.brandLogo" :src="appStore.brandLogo" alt="" class="h-12 max-w-full object-contain" />
           <span v-else class="auth-mark">
             <Origami class="size-7" :stroke-width="1.7" aria-hidden="true" />
           </span>

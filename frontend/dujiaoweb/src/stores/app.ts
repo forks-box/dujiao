@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import { configAPI } from '../api'
 import { applyCustomScripts } from '../utils/customScripts'
 import { getImageUrl } from '../utils/image'
+import defaultLogo from '../assets/aiinfinite-logo-flow-compact.svg'
 import { getLocalizedText } from '../utils/resellerSiteConfig'
 import { initTheme } from '../utils/theme'
 import { detectLocale, setI18nLocale } from '../i18n'
@@ -24,6 +25,14 @@ export const useAppStore = defineStore('app', () => {
         if (siteIcon) return getImageUrl(siteIcon)
         return isResellerTenant.value ? '/dj.svg' : '/aiinfinite-icon.svg'
     })
+    // 后台上传的 Logo 优先，分销子站没有配置时保留模板原有的占位图。
+    const brandLogo = computed(() => {
+        const logo = String(config.value?.brand?.site_logo || '').trim()
+        if (logo) return getImageUrl(logo)
+        return config.value && !isResellerTenant.value ? defaultLogo : ''
+    })
+    // 默认图自带品牌字样，未设置站名时不再并排显示模板名。
+    const standaloneLogo = computed(() => brandLogo.value === defaultLogo && !String(config.value?.brand?.site_name || '').trim())
     const canAccessResellerConsole = computed(() => !!config.value && !isResellerTenant.value)
 
     // 设置语言：同时驱动 vue-i18n（内部按需加载语言包）
@@ -118,6 +127,8 @@ export const useAppStore = defineStore('app', () => {
     return {
         locale,
         config,
+        brandLogo,
+        standaloneLogo,
         loading,
         serverTimeOffset,
         isResellerTenant,

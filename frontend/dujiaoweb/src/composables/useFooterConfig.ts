@@ -1,8 +1,8 @@
 import { computed, type Component } from 'vue'
 import { Bell, BookOpen, Home, Info, LayoutGrid } from 'lucide-vue-next'
+import { storeToRefs } from 'pinia'
 import { useAppStore } from '../stores/app'
 import { useNavConfig } from './useNavConfig'
-import { getImageUrl } from '../utils/image'
 import { getLocalizedText } from '../utils/resellerSiteConfig'
 
 /**
@@ -53,10 +53,7 @@ export const useFooterConfig = (options: UseFooterConfigOptions = {}) => {
 
   const brandInitial = computed(() => Array.from(brandSiteName.value)[0]?.toUpperCase() || 'D')
 
-  const brandLogo = computed(() => {
-    const raw = String(config.value?.brand?.site_logo || '').trim()
-    return raw ? getImageUrl(raw) : ''
-  })
+  const { brandLogo, standaloneLogo } = storeToRefs(appStore)
 
   const brandDescription = computed(() => {
     const desc = config.value?.brand?.site_description
@@ -114,6 +111,7 @@ export const useFooterConfig = (options: UseFooterConfigOptions = {}) => {
     brandSiteName,
     brandInitial,
     brandLogo,
+    standaloneLogo,
     brandDescription,
     contact,
     contactAccounts,

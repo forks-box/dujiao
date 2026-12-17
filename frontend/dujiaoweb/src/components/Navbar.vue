@@ -4,12 +4,13 @@
     class="market-navbar fixed inset-x-0 top-0 z-50 border-b text-foreground backdrop-blur-xl backdrop-saturate-125 transition-[background-color,border-color,box-shadow]"
     :class="{ 'is-scrolled': scrolled }">
     <div class="market-width flex h-[var(--market-header-height)] items-center gap-3 lg:gap-5 xl:gap-7">
-      <router-link to="/" class="flex min-w-0 flex-1 items-center gap-2.5 lg:flex-none lg:max-w-[18%] lg:shrink-0" :title="brandSiteName">
-        <img v-if="brandLogo" :src="brandLogo" :alt="brandSiteName" class="h-7 max-w-[45%] shrink-0 object-contain sm:h-8" />
+      <router-link to="/" class="flex min-w-0 flex-1 items-center gap-2.5 lg:flex-none lg:max-w-[18%] lg:shrink-0" :title="appStore.standaloneLogo ? t('nav.home') : brandSiteName">
+        <img v-if="appStore.brandLogo" :src="appStore.brandLogo" :alt="appStore.standaloneLogo ? t('nav.home') : ''"
+          class="shrink-0 object-contain" :class="appStore.standaloneLogo ? 'h-11 max-w-full sm:h-13' : 'h-7 max-w-[45%] sm:h-8'" />
         <span v-else class="grid size-8 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-[#29b39d] to-[#0a6c5a] text-white shadow-sm">
           <Origami class="size-4.5" aria-hidden="true" />
         </span>
-        <span class="truncate text-base font-bold tracking-tight sm:text-lg">{{ brandSiteName }}</span>
+        <span v-if="!appStore.standaloneLogo" class="truncate text-base font-bold tracking-tight sm:text-lg">{{ brandSiteName }}</span>
       </router-link>
 
       <div v-if="desktop" class="flex shrink-0 items-center gap-1 xl:gap-1.5">
@@ -126,7 +127,6 @@ import { useAppStore } from '../stores/app'
 import { useCartStore } from '../stores/cart'
 import { useUserAuthStore } from '../stores/userAuth'
 import { useTheme } from '../utils/theme'
-import { getImageUrl } from '../utils/image'
 import { useNavConfig } from '../composables/useNavConfig'
 import { Check, ChevronDown, ClipboardList, LogOut, Menu, Moon, Origami, ShoppingBag, SlidersHorizontal, Sun, User } from 'lucide-vue-next'
 import { Button } from '@/components/ui/button'
@@ -180,11 +180,6 @@ const cartCount = computed(() => cartStore.totalItems)
 const brandSiteName = computed(() => {
   const text = String(appStore.config?.brand?.site_name || '').trim()
   return text !== '' ? text : 'Dujiao-Next'
-})
-
-const brandLogo = computed(() => {
-  const raw = String(appStore.config?.brand?.site_logo || '').trim()
-  return raw ? getImageUrl(raw) : ''
 })
 
 const logout = () => {
